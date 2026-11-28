@@ -158,4 +158,37 @@ public class MongoLogDaoTest {
 
         assertTrue(found);
     }
+
+    @Test
+    void findByDateRangeReturnsMatchingLogs() throws Exception {
+
+        MongoLogDao dao = createDao();
+
+        Instant now = Instant.now();
+
+        long uniqueId = System.currentTimeMillis();
+
+        Log log = new Log(
+            uniqueId,
+            10L,
+            20L,
+            30L,
+            ActionType.NOTE,
+            "findByDateRange test",
+            now);
+
+        dao.create(log);
+
+        List<Log> logs = dao.findByDateRange(
+            now.minusSeconds(60),
+            now.plusSeconds(60));
+
+        assertFalse(logs.isEmpty());
+
+        boolean found =
+            logs.stream()
+                .anyMatch(l -> l.getId() == uniqueId);
+
+        assertTrue(found);
+    }
 }
