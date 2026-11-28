@@ -12,8 +12,6 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 
   "employeeId": 42,
 
-  "category": "WIRE_TRANSFER",
-
   "text": "Customer requested same-day transfer.",
 
   "createdAt": ISODate("2026-11-23T15:20:00Z"),
