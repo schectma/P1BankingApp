@@ -88,7 +88,8 @@ when persisted to MongoDB.
 account_notes
 - accountId
 - accountId + createdAt
-![alt text](<Screenshot 2026-11-27 164413.png>)
+- tags (multikey index)
+![alt text](image-1.png)
 activity_logs
 - employeeId
 - createdAt
