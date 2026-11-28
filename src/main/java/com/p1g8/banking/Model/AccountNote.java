@@ -11,7 +11,7 @@ public class AccountNote {
     private final Long relatedTransactionId;
     private final Instant createdAt;
 
-    public AccountNote(long id, long accountId, long employeeId, String text, List<String> tags, Long relatedTransactionId, Instant createdAt) {
+    public AccountNote(long accountId, long employeeId, String text, List<String> tags, Long relatedTransactionId, Instant createdAt) {
         this.accountId = accountId;
         this.employeeId = employeeId;
         this.text = text;
