@@ -77,10 +77,9 @@ when persisted to MongoDB.
 
 ## Object ID
 {
-    "id": 123,
-    ...
+    "_id": ObjectId(...)
 }
-*Not* `{"_id": ObjectId(...)}`
+Automatically generated server-side by MongoDB. Not strictly needed for any program operations.
 
 ## Indexes
 account_notes
