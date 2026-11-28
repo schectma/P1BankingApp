@@ -106,9 +106,20 @@ public class MongoLogDao implements LogDao {
 
 
     @Override
-    public List<Log> findByActionType(
-        ActionType type) {
-        throw new UnsupportedOperationException();
+    public List<Log> findByActionType(ActionType type) {
+
+        List<Log> logs = new ArrayList<>();
+
+        FindIterable<Document> documents =
+            collection.find(Filters.eq(
+                "actionType",
+                type.name()));
+
+        for (Document document : documents) {
+            logs.add(fromDocument(document));
+        }
+
+        return logs;
     }
 
     @Override

@@ -130,4 +130,32 @@ public class MongoLogDaoTest {
 
         assertTrue(found);
     }
+
+    @Test
+    void findByActionTypeReturnsMatchingLogs() throws Exception {
+
+        MongoLogDao dao = createDao();
+
+        long uniqueId = System.currentTimeMillis();
+
+        Log log = new Log(
+            uniqueId,
+            10L,
+            20L,
+            30L,
+            ActionType.NOTE,
+            "findByActionType test",
+            Instant.now());
+
+        dao.create(log);
+
+        List<Log> logs = dao.findByActionType(ActionType.NOTE);
+
+        assertFalse(logs.isEmpty());
+
+        boolean found = logs.stream()
+            .anyMatch(l -> l.getId() == uniqueId);
+
+        assertTrue(found);
+    }
 }
