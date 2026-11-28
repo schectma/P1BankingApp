@@ -3,7 +3,6 @@ package com.p1g8.banking.model;
 import java.time.Instant;
 
 public class Log {
-    private final long id;
     private final long employeeId;
     private final long customerId;
     private final long accountId;
@@ -14,7 +13,6 @@ public class Log {
     private final Instant createdAt;
 
     public Log(
-            long id,
             long employeeId,
             long customerId,
             long accountId,
@@ -22,17 +20,12 @@ public class Log {
             String details,
             Instant createdAt) {
 
-        this.id = id;
         this.employeeId = employeeId;
         this.customerId = customerId;
         this.accountId = accountId;
         this.actionType = actionType;
         this.details = details;
         this.createdAt = createdAt;
-    }
-
-    public long getId() {
-        return id;
     }
 
     public long getEmployeeId() {
