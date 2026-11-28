@@ -1,10 +1,13 @@
 package com.p1g8.banking.dao.mongo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.List;
 import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
@@ -66,5 +69,35 @@ public class MongoLogDaoTest {
         assertEquals(
             log.getActionType(),
             persisted.getActionType());
+    }
+
+    @Test
+    void findByAccountIdReturnsMatchingLogs() throws Exception {
+
+        MongoLogDao dao = createDao();
+
+        long uniqueId = System.currentTimeMillis();
+
+        long accountId = uniqueId;
+
+        Log log = new Log(
+            uniqueId,
+            10L,
+            20L,
+            accountId,
+            ActionType.NOTE,
+            "findByAccountId test",
+            Instant.now());
+
+        dao.create(log);
+
+        List<Log> logs = dao.findByAccountId(accountId);
+
+        assertFalse(logs.isEmpty());
+
+        boolean found = logs.stream().anyMatch(
+            l -> l.getId() == uniqueId);
+
+        assertTrue(found);
     }
 }

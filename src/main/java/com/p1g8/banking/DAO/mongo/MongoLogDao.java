@@ -1,13 +1,16 @@
 package com.p1g8.banking.dao.mongo;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 import org.bson.Document;
 
+import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Filters;
 import com.p1g8.banking.dao.LogDao;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Log;
@@ -68,9 +71,20 @@ public class MongoLogDao implements LogDao {
     }
 
     @Override
-    public List<Log> findByAccountId(
-        long accountId) {
-        throw new UnsupportedOperationException();
+    public List<Log> findByAccountId(long accountId) {
+
+        List<Log> logs = new ArrayList<>();
+
+        FindIterable<Document> documents =
+            collection.find(Filters.eq(
+                "accountId",
+                accountId));
+
+        for (Document document : documents) {
+            logs.add(fromDocument(document));
+        }
+
+        return logs;
     }
 
     @Override
