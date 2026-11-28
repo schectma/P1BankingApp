@@ -100,4 +100,34 @@ public class MongoLogDaoTest {
 
         assertTrue(found);
     }
+
+    @Test
+    void findByEmployeeIdReturnsMatchingLogs() throws Exception {
+
+        MongoLogDao dao = createDao();
+
+        long uniqueId = System.currentTimeMillis();
+        long employeeId = System.currentTimeMillis();
+        long accountId = uniqueId;
+
+        Log log = new Log(
+            uniqueId,
+            employeeId,
+            20L,
+            accountId,
+            ActionType.NOTE,
+            "findByEmployeeId test",
+            Instant.now());
+
+        dao.create(log);
+
+        List<Log> logs = dao.findByEmployeeId(employeeId);
+
+        assertFalse(logs.isEmpty());
+
+        boolean found = logs.stream().anyMatch(
+            l -> l.getId() == uniqueId);
+
+        assertTrue(found);
+    }
 }
