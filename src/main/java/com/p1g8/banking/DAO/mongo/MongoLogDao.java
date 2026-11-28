@@ -88,10 +88,22 @@ public class MongoLogDao implements LogDao {
     }
 
     @Override
-    public List<Log> findByEmployeeId(
-        long employeeId) {
-        throw new UnsupportedOperationException();
+    public List<Log> findByEmployeeId(long employeeId) {
+
+        List<Log> logs = new ArrayList<>();
+
+        FindIterable<Document> documents =
+            collection.find(Filters.eq(
+                "employeeId",
+                employeeId));
+
+        for (Document document : documents) {
+            logs.add(fromDocument(document));
+        }
+
+        return logs;
     }
+
 
     @Override
     public List<Log> findByActionType(
