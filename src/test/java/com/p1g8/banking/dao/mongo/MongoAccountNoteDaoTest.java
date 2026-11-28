@@ -16,6 +16,7 @@ import com.p1g8.banking.model.NoteFilter;
 
 import java.util.List;
 import java.util.Properties;
+import java.util.Optional;
 
 public class MongoAccountNoteDaoTest {
     
@@ -45,9 +46,7 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
-        String uniqueText =
-            "testA " + System.currentTimeMillis();
-
+        String uniqueText = "create test " + System.currentTimeMillis();
         AccountNote note =
                 new AccountNote(
                         10L,
@@ -60,9 +59,7 @@ public class MongoAccountNoteDaoTest {
         AccountNote persisted =
                 dao.create(note);
 
-        assertEquals(
-                uniqueText,
-                persisted.getText());
+        assertEquals(uniqueText, persisted.getText());
     }
 
     @Test
@@ -173,5 +170,50 @@ public class MongoAccountNoteDaoTest {
                 )
             )
         );
+    }
+
+    @Test
+    void findByIdReturnsMatchingNote() throws Exception {
+        MongoAccountNoteDao dao = createDao();
+        long id = System.currentTimeMillis();
+        AccountNote note = new AccountNote(
+            id, id, 1L, "findById test", List.of("lookup"), null, Instant.now());
+        dao.create(note);
+
+        Optional<AccountNote> found = dao.findById(id);
+
+        assertTrue(found.isPresent());
+        assertEquals(id, found.get().getId());
+        assertTrue(dao.findById(Long.MIN_VALUE).isEmpty());
+    }
+
+    @Test
+    void findDistinctTagsContainsStoredTag() throws Exception {
+        MongoAccountNoteDao dao = createDao();
+        long id = System.currentTimeMillis();
+        String tag = "distinct-" + id;
+        dao.create(new AccountNote(id, id, 1L, "distinct tag test",
+            List.of(tag), null, Instant.now()));
+
+        assertTrue(dao.findDistinctTags().contains(tag));
+    }
+
+    @Test
+    void findAccountIdsWithOpenFlagExcludesResolvedFlags() throws Exception {
+        MongoAccountNoteDao dao = createDao();
+        long now = System.currentTimeMillis();
+        long openAccountId = now;
+        long resolvedAccountId = now + 1;
+        dao.create(new AccountNote(now, openAccountId, 1L, "open flag",
+            List.of("suspicious-activity"), null, Instant.now()));
+        dao.create(new AccountNote(now + 1, resolvedAccountId, 1L, "flag raised",
+            List.of("suspicious-activity"), null, Instant.now().minusSeconds(10)));
+        dao.create(new AccountNote(now + 2, resolvedAccountId, 1L, "flag resolved",
+            List.of("resolved"), null, Instant.now()));
+
+        List<Long> flaggedAccountIds = dao.findAccountIdsWithOpenFlag();
+
+        assertTrue(flaggedAccountIds.contains(openAccountId));
+        assertFalse(flaggedAccountIds.contains(resolvedAccountId));
     }
 }
