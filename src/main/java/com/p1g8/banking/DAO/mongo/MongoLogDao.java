@@ -126,6 +126,22 @@ public class MongoLogDao implements LogDao {
     public List<Log> findByDateRange(
         Instant start,
         Instant end) {
-        throw new UnsupportedOperationException();
+
+        List<Log> logs = new ArrayList<>();
+
+        FindIterable<Document> documents =
+            collection.find(Filters.and(
+                Filters.gte(
+                    "createdAt",
+                    Date.from(start)),
+                Filters.lt(
+                    "createdAt",
+                    Date.from(end))));
+
+        for (Document document : documents) {
+            logs.add(fromDocument(document));
+        }
+
+        return logs;
     }
 }
