@@ -40,8 +40,6 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 
   "customerId": 300,
 
-  "transactionId": 812,
-
   "timestamp": ISODate("2026-11-23T15:22:14Z"),
 
   "details": "Account frozen pending fraud investigation."
