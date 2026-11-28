@@ -3,15 +3,15 @@ package com.p1g8.banking.model;
 import java.time.Instant;
 
 public class Log {
-    private long id;
-    private long employeeId;
-    private long customerId;
-    private long accountId;
+    private final long id;
+    private final long employeeId;
+    private final long customerId;
+    private final long accountId;
 
-    private ActionType actionType;
+    private final ActionType actionType;
 
-    private String details;
-    private Instant createdAt;
+    private final String details;
+    private final Instant createdAt;
 
     public Log(
             long id,
