@@ -28,8 +28,6 @@ public class MongoLogDao implements LogDao {
     Document toDocument(Log log) {
 
         return new Document()
-                .append("id",
-                        log.getId())
                 .append("employeeId",
                         log.getEmployeeId())
                 .append("customerId",
@@ -52,7 +50,6 @@ public class MongoLogDao implements LogDao {
                         "createdAt");
 
         return new Log(
-                document.getLong("id"),
                 document.getLong("employeeId"),
                 document.getLong("customerId"),
                 document.getLong("accountId"),
