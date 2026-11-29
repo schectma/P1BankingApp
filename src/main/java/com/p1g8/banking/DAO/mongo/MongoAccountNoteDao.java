@@ -56,14 +56,6 @@ public class MongoAccountNoteDao implements AccountNoteDao {
     }
 
     @Override
-    public Optional<AccountNote> findByText(String text) {
-        Document document = collection.find(Filters.eq("text", text)).first();
-        return document == null
-            ? Optional.empty()
-            : Optional.of(fromDocument(document));
-    }
-
-    @Override
     public List<AccountNote> findByAccountId(long accountId) {
 
         List<AccountNote> notes =

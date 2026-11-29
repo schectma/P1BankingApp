@@ -16,7 +16,6 @@ import com.p1g8.banking.model.NoteFilter;
 
 import java.util.List;
 import java.util.Properties;
-import java.util.Optional;
 import java.util.UUID;
 
 public class MongoAccountNoteDaoTest {
@@ -171,22 +170,6 @@ public class MongoAccountNoteDaoTest {
                 )
             )
         );
-    }
-
-    @Test
-    void findByTextReturnsMatchingNote() throws Exception {
-        MongoAccountNoteDao dao = createDao();
-        long accountId = System.currentTimeMillis();
-        String uniqueText = "findByText test " + UUID.randomUUID();
-        AccountNote note = new AccountNote(
-            accountId, 1L, uniqueText, List.of("lookup"), null, Instant.now());
-        dao.create(note);
-
-        Optional<AccountNote> found = dao.findByText(uniqueText);
-
-        assertTrue(found.isPresent());
-        assertEquals(uniqueText, found.get().getText());
-        assertTrue(dao.findByText("missing note " + UUID.randomUUID()).isEmpty());
     }
 
     @Test
