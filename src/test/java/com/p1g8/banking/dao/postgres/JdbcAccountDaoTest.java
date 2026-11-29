@@ -21,6 +21,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -276,16 +280,13 @@ public class JdbcAccountDaoTest {
     // 6. UPDATE BALANCE TESTS
 
     @Test
-    void updateBalanceSuccessfully() {
+    void adjustBalanceAppliesDelta() {
 
         BankAccount created = dao.create(account);
 
-        BigDecimal newBalance =
-                new BigDecimal("1500.00");
-
-        boolean updated = dao.updateBalance(
+        boolean updated = dao.adjustBalance(
                 created.accountId(),
-                newBalance
+                new BigDecimal("1000.00")
         );
 
         assertTrue(updated);
@@ -296,14 +297,14 @@ public class JdbcAccountDaoTest {
 
         assertEquals(
                 0,
-                newBalance.compareTo(updatedAccount.balance())
+                new BigDecimal("1500.00").compareTo(updatedAccount.balance())
         );
     }
 
     @Test
-    void updateBalanceReturnsFalseWhenNotFound() {
+    void adjustBalanceReturnsFalseWhenNotFound() {
 
-        boolean updated = dao.updateBalance(
+        boolean updated = dao.adjustBalance(
                 -1L,
                 new BigDecimal("1000.00")
         );
@@ -311,30 +312,33 @@ public class JdbcAccountDaoTest {
         assertFalse(updated);
     }
 
-    // 7. DELETE ACCOUNT TESTS
-
     @Test
-    void deleteByIdSuccessfully() {
-
+    void concurrentBalanceAdjustmentsAreBothApplied() throws Exception {
         BankAccount created = dao.create(account);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
 
-        boolean deleted =
-                dao.deleteById(created.accountId());
+        try {
+            Future<Boolean> first = executor.submit(() -> {
+                start.await();
+                return dao.adjustBalance(created.accountId(), BigDecimal.TEN);
+            });
+            Future<Boolean> second = executor.submit(() -> {
+                start.await();
+                return dao.adjustBalance(created.accountId(), BigDecimal.TEN);
+            });
 
-        assertTrue(deleted);
+            start.countDown();
+            assertTrue(first.get());
+            assertTrue(second.get());
+        } finally {
+            executor.shutdownNow();
+        }
 
-        assertTrue(
-                dao.findById(created.accountId()).isEmpty()
-        );
+        BankAccount updated = dao.findById(created.accountId()).orElseThrow();
+        assertEquals(0, new BigDecimal("520.00").compareTo(updated.balance()));
     }
 
-    @Test
-    void deleteByIdReturnsFalseWhenNotFound() {
-
-        boolean deleted = dao.deleteById(-1L);
-
-        assertFalse(deleted);
-    }
     @AfterEach
     void tearDown() throws SQLException {
 

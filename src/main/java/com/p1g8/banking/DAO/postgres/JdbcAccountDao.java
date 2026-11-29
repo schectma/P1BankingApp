@@ -156,44 +156,26 @@ public class JdbcAccountDao implements AccountDao {
             throw new DataAccessException("Failed to update account status", e);
         }
     }
-// Let's update account balance
+// Apply a balance adjustment atomically in the database.
     @Override
-    public boolean updateBalance ( long accountId, BigDecimal balance){
+    public boolean adjustBalance(long accountId, BigDecimal amount) {
         String sql = """
                 UPDATE bank_accounts
-                SET balance = ?
+                SET balance = balance + ?
                 WHERE id = ?
                 """;
         try(Connection conn = connectionProvider.getConnection();
             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ps.setBigDecimal(1, balance);
+            ps.setBigDecimal(1, amount);
             ps.setLong(2, accountId);
 
             return ps.executeUpdate() > 0;
 
         } catch(SQLException e) {
-            throw new DataAccessException("Failed to update account balance", e);
+            throw new DataAccessException("Failed to adjust account balance", e);
         }
     }
-// Let's Delete account by ID
-    @Override
-    public boolean deleteById ( long accountId){
-        String sql = """
-                DELETE FROM bank_accounts
-                WHERE id = ?
-                """;
-        try(Connection conn = connectionProvider.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)){
-
-            ps.setLong(1, accountId);
-
-            return ps.executeUpdate() > 0;
-        } catch(SQLException e) {
-            throw new DataAccessException("Failed to delete bank account", e);
-        }
-    }
-
 
     //Convert ResultSet into bankAccount
   BankAccount mapRow(ResultSet rs) throws SQLException{
