@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.p1g8.banking.config.MongoConfig;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Log;
+import com.p1g8.banking.model.LogFilter;
 
 public class MongoLogDaoTest {
 
@@ -44,23 +45,20 @@ public class MongoLogDaoTest {
 
         MongoLogDao dao = createDao();
 
-        long uniqueId =
-                System.currentTimeMillis();
+        String uniqueText =
+            "create() test " + System.currentTimeMillis();
 
         Log log = new Log(
-            uniqueId,
             10L,
             20L,
             30L,
             ActionType.NOTE,
-            "DAO create test",
+            uniqueText,
             Instant.now());
 
         Log persisted = dao.create(log);
 
-        assertEquals(
-            log.getId(),
-            persisted.getId());
+        assertEquals(uniqueText, persisted.getDetails());
 
         assertEquals(
             log.getEmployeeId(),
@@ -76,17 +74,16 @@ public class MongoLogDaoTest {
 
         MongoLogDao dao = createDao();
 
-        long uniqueId = System.currentTimeMillis();
-
-        long accountId = uniqueId;
+        long accountId = System.currentTimeMillis();
+        String uniqueText =
+            "findByAccountId() test " + System.currentTimeMillis();
 
         Log log = new Log(
-            uniqueId,
             10L,
             20L,
             accountId,
             ActionType.NOTE,
-            "findByAccountId test",
+            uniqueText,
             Instant.now());
 
         dao.create(log);
@@ -96,7 +93,7 @@ public class MongoLogDaoTest {
         assertFalse(logs.isEmpty());
 
         boolean found = logs.stream().anyMatch(
-            l -> l.getId() == uniqueId);
+            l -> l.getDetails().equals(uniqueText));
 
         assertTrue(found);
     }
@@ -106,17 +103,17 @@ public class MongoLogDaoTest {
 
         MongoLogDao dao = createDao();
 
-        long uniqueId = System.currentTimeMillis();
         long employeeId = System.currentTimeMillis();
-        long accountId = uniqueId;
+        long accountId = System.currentTimeMillis();
+        String uniqueText =
+            "findByEmployeeId() test " + System.currentTimeMillis();
 
         Log log = new Log(
-            uniqueId,
             employeeId,
             20L,
             accountId,
             ActionType.NOTE,
-            "findByEmployeeId test",
+            uniqueText,
             Instant.now());
 
         dao.create(log);
@@ -126,7 +123,7 @@ public class MongoLogDaoTest {
         assertFalse(logs.isEmpty());
 
         boolean found = logs.stream().anyMatch(
-            l -> l.getId() == uniqueId);
+            l -> l.getDetails().equals(uniqueText));
 
         assertTrue(found);
     }
@@ -136,15 +133,15 @@ public class MongoLogDaoTest {
 
         MongoLogDao dao = createDao();
 
-        long uniqueId = System.currentTimeMillis();
+        String uniqueText =
+            "findByActionType() test " + System.currentTimeMillis();
 
         Log log = new Log(
-            uniqueId,
             10L,
             20L,
             30L,
             ActionType.NOTE,
-            "findByActionType test",
+            uniqueText,
             Instant.now());
 
         dao.create(log);
@@ -154,7 +151,7 @@ public class MongoLogDaoTest {
         assertFalse(logs.isEmpty());
 
         boolean found = logs.stream()
-            .anyMatch(l -> l.getId() == uniqueId);
+            .anyMatch(l -> l.getDetails().equals(uniqueText));
 
         assertTrue(found);
     }
@@ -166,15 +163,15 @@ public class MongoLogDaoTest {
 
         Instant now = Instant.now();
 
-        long uniqueId = System.currentTimeMillis();
+        String uniqueText =
+            "findByDateRange() test " + System.currentTimeMillis();
 
         Log log = new Log(
-            uniqueId,
             10L,
             20L,
             30L,
             ActionType.NOTE,
-            "findByDateRange test",
+            uniqueText,
             now);
 
         dao.create(log);
@@ -187,8 +184,32 @@ public class MongoLogDaoTest {
 
         boolean found =
             logs.stream()
-                .anyMatch(l -> l.getId() == uniqueId);
+                .anyMatch(l -> l.getDetails().equals(uniqueText));
 
         assertTrue(found);
+    }
+
+    @Test
+    void findByFilterCombinesEmployeeActionAndDateRange() throws Exception {
+        MongoLogDao dao = createDao();
+        String uniqueText =
+            "combined filter test " + System.currentTimeMillis();
+        long employeeId = System.currentTimeMillis();
+        Instant createdAt = Instant.now();
+        dao.create(new Log(
+            employeeId, 20L, 30L, ActionType.TRANSFER,
+            uniqueText, createdAt));
+
+        LogFilter filter = new LogFilter(
+            null,
+            employeeId,
+            ActionType.TRANSFER,
+            createdAt.minusSeconds(1),
+            createdAt.plusSeconds(1));
+
+        List<Log> logs = dao.findByFilter(filter);
+
+        assertTrue(logs.stream()
+            .anyMatch(log -> log.getDetails().equals(uniqueText)));
     }
 }
