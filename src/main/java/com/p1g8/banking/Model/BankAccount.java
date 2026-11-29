@@ -9,6 +9,6 @@ public record BankAccount(long accountId,
                           AccountType type,
                           BigDecimal balance,
                           AccountStatus status,
-                          Instant createdAT) {
+                          Instant createdAt) {
 
 }

@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.List;
 
 public class AccountNote {
-    private final long id;
     private final long accountId;
     private final long employeeId;
     private final String text;
@@ -12,18 +11,13 @@ public class AccountNote {
     private final Long relatedTransactionId;
     private final Instant createdAt;
 
-    public AccountNote(long id, long accountId, long employeeId, String text, List<String> tags, Long relatedTransactionId, Instant createdAt) {
-        this.id = id;
+    public AccountNote(long accountId, long employeeId, String text, List<String> tags, Long relatedTransactionId, Instant createdAt) {
         this.accountId = accountId;
         this.employeeId = employeeId;
         this.text = text;
         this.tags = List.copyOf(tags);
         this.relatedTransactionId = relatedTransactionId;
         this.createdAt = createdAt;
-    }
-
-    public long getId() {
-        return id;
     }
 
     public long getAccountId() {
