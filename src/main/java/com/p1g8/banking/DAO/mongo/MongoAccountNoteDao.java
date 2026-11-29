@@ -20,8 +20,14 @@ public class MongoAccountNoteDao implements AccountNoteDao {
     private final MongoCollection<Document> collection;
 
     public MongoAccountNoteDao(MongoDatabase database) {
-        this.collection =
-            database.getCollection("account_notes");
+        this(database, "account_notes");
+    }
+
+    public MongoAccountNoteDao(
+        MongoDatabase database,
+        String collectionName) {
+
+        this.collection = database.getCollection(collectionName);
     }
 
     Document toDocument(AccountNote note) {
