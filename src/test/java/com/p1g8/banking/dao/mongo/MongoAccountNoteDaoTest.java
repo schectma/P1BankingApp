@@ -7,18 +7,38 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.List;
+import java.util.Properties;
+import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.p1g8.banking.config.MongoConfig;
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import com.mongodb.client.MongoDatabase;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.NoteFilter;
 
-import java.util.List;
-import java.util.Properties;
-
 public class MongoAccountNoteDaoTest {
-    
+
+    private MongoClient mongoClient;
+    private MongoDatabase database;
+    private String collectionName;
+
+    @AfterEach
+    void cleanUp() {
+        try {
+            if (database != null && collectionName != null) {
+                database.getCollection(collectionName).drop();
+            }
+        } finally {
+            if (mongoClient != null) {
+                mongoClient.close();
+            }
+        }
+    }
+
     private MongoAccountNoteDao createDao() throws Exception {
 
         Properties properties = new Properties();
@@ -34,9 +54,14 @@ public class MongoAccountNoteDaoTest {
             properties.load(in);
         }
 
-        MongoConfig config = new MongoConfig(properties);
+        mongoClient = MongoClients.create(
+            properties.getProperty("mongo.connection.uri"));
+        database = mongoClient.getDatabase(
+            properties.getProperty("mongo.database.name"));
+        collectionName = "account_notes_test_"
+            + UUID.randomUUID().toString().replace("-", "");
 
-        return new MongoAccountNoteDao(config.getDatabase());
+        return new MongoAccountNoteDao(database, collectionName);
     }
 
 
