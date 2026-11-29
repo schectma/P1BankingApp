@@ -20,14 +20,19 @@ public class MongoAccountNoteDao implements AccountNoteDao {
     private final MongoCollection<Document> collection;
 
     public MongoAccountNoteDao(MongoDatabase database) {
-        this.collection =
-            database.getCollection("account_notes");
+        this(database, "account_notes");
+    }
+
+    public MongoAccountNoteDao(
+        MongoDatabase database,
+        String collectionName) {
+
+        this.collection = database.getCollection(collectionName);
     }
 
     Document toDocument(AccountNote note) {
 
     return new Document()
-        .append("id", note.getId())
         .append("accountId", note.getAccountId())
         .append("employeeId", note.getEmployeeId())
         .append("text", note.getText())
@@ -41,7 +46,6 @@ public class MongoAccountNoteDao implements AccountNoteDao {
         Date createdAt = document.getDate("createdAt");
 
         return new AccountNote(
-            document.getLong("id"),
             document.getLong("accountId"),
             document.getLong("employeeId"),
             document.getString("text"),

@@ -38,8 +38,6 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 
   "customerId": 300,
 
-  "transactionId": 812,
-
   "timestamp": ISODate("2026-11-23T15:22:14Z"),
 
   "details": "Account frozen pending fraud investigation."
@@ -85,7 +83,8 @@ Automatically generated server-side by MongoDB. Not strictly needed for any prog
 account_notes
 - accountId
 - accountId + createdAt
-![alt text](<Screenshot 2026-11-27 164413.png>)
+- tags (multikey index)
+![alt text](image-1.png)
 activity_logs
 - employeeId
 - createdAt

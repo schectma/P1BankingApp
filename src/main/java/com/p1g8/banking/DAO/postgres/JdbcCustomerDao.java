@@ -11,9 +11,9 @@ import com.p1g8.banking.dao.CustomerDao;
 import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.model.Customer;
 
-public class PostgresCustomerDao implements CustomerDao {
+public class JdbcCustomerDao implements CustomerDao {
     private final ConnectionProvider connectionProvider;
-    public PostgresCustomerDao(ConnectionProvider connectionProvider) {
+    public JdbcCustomerDao(ConnectionProvider connectionProvider) {
         this.connectionProvider = connectionProvider;
     }
 

@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS customers (
     first_name VARCHAR(120) NOT NULL,
     last_name VARCHAR(120) NOT NULL,
     user_name VARCHAR(120) NOT NULL UNIQUE,
-    password_hash VARCHAR(120) NOT NULl,
+    password_hash VARCHAR(120) NOT NULL,
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS employees (
     first_name VARCHAR(120) NOT NULL,
     last_name VARCHAR(120) NOT NULL,
     user_name VARCHAR(120) NOT NULL UNIQUE,
-    password_hash VARCHAR(120) NOT NULl,
+    password_hash VARCHAR(120) NOT NULL,
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS bank_accounts (
     status VARCHAR (20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'FROZEN', 'CLOSED')),
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status_changed_by_employee_id BIGINT REFERENCES employees(id),
-    status_changed_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    status_changed_at timestamptz
 );
 
 -- One row per account affected by a movement. A transfer wires two rows
@@ -58,5 +58,5 @@ CREATE TABLE IF NOT EXISTS transactions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_accounts_customer  ON bank_accounts (customer_id);
-CREATE INDEX IF NOT EXISTS idx_customers_name ON customers (first_Name, last_Name);
+CREATE INDEX IF NOT EXISTS idx_customers_name ON customers (first_name, last_name);
 CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions (account_id, created_at DESC, id DESC);

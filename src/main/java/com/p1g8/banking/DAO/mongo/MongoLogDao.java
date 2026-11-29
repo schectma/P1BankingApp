@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.List;
 
 import org.bson.Document;
+import org.bson.conversions.Bson;
 
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
@@ -14,22 +15,27 @@ import com.mongodb.client.model.Filters;
 import com.p1g8.banking.dao.LogDao;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Log;
+import com.p1g8.banking.model.LogFilter;
 
 public class MongoLogDao implements LogDao {
 
     private final MongoCollection<Document> collection;
 
     public MongoLogDao(MongoDatabase database) {
+        this(database, "activity_logs");
+    }
+
+    public MongoLogDao(
+        MongoDatabase database,
+        String collectionName) {
+
         this.collection =
-                database.getCollection(
-                        "activity_logs");
+            database.getCollection(collectionName);
     }
 
     Document toDocument(Log log) {
 
         return new Document()
-                .append("id",
-                        log.getId())
                 .append("employeeId",
                         log.getEmployeeId())
                 .append("customerId",
@@ -52,7 +58,6 @@ public class MongoLogDao implements LogDao {
                         "createdAt");
 
         return new Log(
-                document.getLong("id"),
                 document.getLong("employeeId"),
                 document.getLong("customerId"),
                 document.getLong("accountId"),
@@ -142,6 +147,36 @@ public class MongoLogDao implements LogDao {
             logs.add(fromDocument(document));
         }
 
+        return logs;
+    }
+
+    @Override
+    public List<Log> findByFilter(LogFilter filter) {
+        List<Bson> criteria = new ArrayList<>();
+
+        if (filter.getAccountId() != null) {
+            criteria.add(Filters.eq("accountId", filter.getAccountId()));
+        }
+        if (filter.getEmployeeId() != null) {
+            criteria.add(Filters.eq("employeeId", filter.getEmployeeId()));
+        }
+        if (filter.getActionType() != null) {
+            criteria.add(Filters.eq("actionType", filter.getActionType().name()));
+        }
+        if (filter.getFrom() != null) {
+            criteria.add(Filters.gte("createdAt", Date.from(filter.getFrom())));
+        }
+        if (filter.getToExclusive() != null) {
+            criteria.add(Filters.lt("createdAt", Date.from(filter.getToExclusive())));
+        }
+
+        Bson query = criteria.isEmpty()
+            ? new Document()
+            : Filters.and(criteria);
+        List<Log> logs = new ArrayList<>();
+        for (Document document : collection.find(query)) {
+            logs.add(fromDocument(document));
+        }
         return logs;
     }
 }
