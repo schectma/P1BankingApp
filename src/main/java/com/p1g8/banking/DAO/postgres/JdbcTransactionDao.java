@@ -1,0 +1,221 @@
+package com.p1g8.banking.dao.postgres;
+
+import com.p1g8.banking.config.ConnectionProvider;
+import com.p1g8.banking.dao.TransactionDao;
+import com.p1g8.banking.exception.DataAccessException;
+import com.p1g8.banking.model.Transaction;
+import com.p1g8.banking.model.TransactionFilter;
+import com.p1g8.banking.model.TransactionType;
+import java.sql.*;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class JdbcTransactionDao implements TransactionDao {
+
+    private final ConnectionProvider connectionProvider;
+
+
+    public JdbcTransactionDao(ConnectionProvider connectionProvider) {
+        this.connectionProvider = connectionProvider;
+    }
+
+    // Create a new Transaction
+    @Override
+    public Transaction create(Transaction transaction) {
+        String sql = """
+                INSERT INTO transactions  (
+                account_id,
+                transaction_type,
+                amount,
+                resulting_balance,
+                counterparty_account_id,
+                initiated_by_employee_id
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                RETURNING *
+                """;
+        try (Connection conn = connectionProvider.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, transaction.getAccountId());
+            ps.setString(2, transaction.getType().name());
+            ps.setBigDecimal(3, transaction.getAmount());
+            ps.setBigDecimal(4, transaction.getResultingBalance());
+            ps.setObject(5, transaction.getCounterpartyAccountId(), Types.BIGINT);
+            ps.setObject(6, transaction.getInitiatedByEmployeeId(), Types.BIGINT);
+
+        try(ResultSet rs = ps.executeQuery()){
+            if(rs.next()){
+                return mapRow(rs);
+            }
+        }
+        throw new DataAccessException("Failed to create transaction", null);
+        } catch(SQLException e){
+            throw new DataAccessException("Error Creating transaction", e);
+        }
+    }
+
+    //Let's find transaction by ID
+    @Override
+    public Optional<Transaction> findById(long transactionId) {
+
+       String sql = """
+               SELECT * FROM transactions WHERE id = ?
+               """;
+       try(Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)){
+
+           ps.setLong(1, transactionId);
+
+           try(ResultSet rs = ps.executeQuery()){
+               if(rs.next()){
+                   return Optional.of(mapRow(rs));
+               }
+               return Optional.empty();
+           }
+       } catch(SQLException e){
+           throw new DataAccessException("Error finding transaction by Id", e);
+       }
+    }
+
+    //Find all transactions by account ID
+    @Override
+    public List<Transaction> findByAccountId(long accountId) {
+        String sql = """
+                SELECT * FROM transactions WHERE account_id = ?
+                ORDER BY created_at DESC, id DESC
+                """;
+        List<Transaction> transactions = new ArrayList<>();
+        try(Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)){
+
+            ps.setLong(1, accountId);
+
+            try(ResultSet rs = ps.executeQuery()){
+                while(rs.next()){
+                    transactions.add(mapRow(rs));
+                }
+            }
+            return transactions;
+        } catch (SQLException e){
+            throw new DataAccessException("Error finding transactions by account ID", e);
+        }
+    }
+    // find transactions by account Id and data range.
+    @Override
+    public List<Transaction> findByAccountIdAndDateRange(long accountId, Instant start, Instant end) {
+        if(start == null || end == null || start.isAfter(end)){
+            throw new IllegalArgumentException("Invalid data range");
+        }
+        String sql = """
+                SELECT * FROM transactions WHERE account_id =?
+                AND created_at >= ?
+                AND created_at <= ?
+                ORDER BY created_at DESC, id DESC
+                """;
+        List<Transaction> transactions = new ArrayList<>();
+        try(Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)){
+
+            ps.setLong(1, accountId);
+            ps.setObject(2, start.atOffset(ZoneOffset.UTC));
+            ps.setObject(3, end.atOffset(ZoneOffset.UTC));
+
+            try(ResultSet rs = ps.executeQuery()){
+                while(rs.next()){
+                    transactions.add(mapRow(rs));
+                }
+            }
+            return transactions;
+        } catch (SQLException e){
+            throw new DataAccessException("Error finding transactions by date range ", e);
+        }
+    }
+// Let's find transactions by account ID and type
+    @Override
+    public List<Transaction> findByAccountIdAndType(long accountId, TransactionType type) {
+        if(type == null){
+            throw new IllegalArgumentException("Transaction type can not be null");
+        }
+        String sql = """
+                SELECT * FROM transactions where account_id = ? AND transaction_type = ?
+                ORDER BY created_at DESC, id DESC
+                """;
+
+        List<Transaction> transactions = new ArrayList<>();
+        try(Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)){
+
+            ps.setLong(1, accountId);
+            ps.setString(2, type.name());
+
+            try(ResultSet rs = ps.executeQuery()){
+                while (rs.next()){
+                    transactions.add(mapRow(rs));
+                }
+            }
+            return transactions;
+        } catch (SQLException e){
+            throw new DataAccessException("Error finding transactions by type", e);
+        }
+    }
+
+    @Override
+    public List<Transaction> findByFilter(TransactionFilter filter) {
+        if (filter == null) {
+            throw new IllegalArgumentException("filter cannot be null");
+        }
+
+        String sql = """
+            SELECT *
+            FROM transactions
+            WHERE account_id = ?
+            AND transaction_type = ?
+            AND created_at >= ?
+            AND created_at < ?
+            ORDER BY created_at DESC, id DESC
+            """;
+
+        List<Transaction> transactions = new ArrayList<>();
+
+        try (Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, filter.getAccountId());
+            ps.setString(2, filter.getType().name());
+            ps.setObject(3, filter.getFrom().atOffset(ZoneOffset.UTC));
+            ps.setObject(4, filter.getToExclusive().atOffset(ZoneOffset.UTC));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    transactions.add(mapRow(rs));
+                }
+            }
+
+            return transactions;
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Error finding transactions by filter",
+                    e);
+        }
+    }
+
+
+//Helper Method: Map Resultset to transaction object
+    private Transaction mapRow(ResultSet rs) throws SQLException{
+        return new Transaction(rs.getLong("id"),
+                rs.getLong("account_id"),
+                rs.getObject("counterparty_account_id", Long.class),
+                TransactionType.valueOf(rs.getString("transaction_type")),
+                rs.getBigDecimal("amount"),
+                rs.getBigDecimal("resulting_balance"),
+                rs.getObject("initiated_by_employee_id", Long.class),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant()
+        );
+    }
+
+}
