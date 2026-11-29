@@ -76,7 +76,7 @@ Should the following ever transpire:
 
 1. a project-related proposal has been communicated;
 2. project progress is blocked pending a response; and
-3. no substantive response is received within **six (6) hours**;
+3. no substantive response is received within **three (3) hours**;
 
 __The proposing member may proceed (act and/or decide) on behalf of the team.__
 
@@ -112,10 +112,7 @@ Examples include:
 - testing efforts
 - documentation
 
-Each team member may only claim a maximum of three (3) adjacent issues/tasks simultaneously. This may only be extended to fully-encapsulating parent issues. Examples:
-
-- if a parent issue has four sub-issues, any one team member can claim up to three of those sub-issues, but not the parent issue.
-- if a parent issue has three sub-issues, any one team member can claim up to all three of those sub-issues, plus the parent issue itself.
+Each team member may only claim a maximum of three (3) adjacent issues/sub-issues simultaneously.
 
 Ownership and task assignment protocol exists to prevent duplicate effort and improve accountability.
 
@@ -123,7 +120,7 @@ Ownership and task assignment protocol exists to prevent duplicate effort and im
 
 ## 4.2 Abandoned Work
 
-If work appears stalled and no meaningful status update through any approved channel has been provided for at least **six (6) hours**, any member may assume responsibility for completing, revising, or replacing that work.
+If work appears stalled and no meaningful status update through any approved channel has been provided for at least **three (3) hours**, any member may assume responsibility for completing, revising, or replacing that work.
 
 ---
 
