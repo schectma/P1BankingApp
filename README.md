@@ -12,8 +12,6 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 
   "employeeId": 42,
 
-  "category": "WIRE_TRANSFER",
-
   "text": "Customer requested same-day transfer.",
 
   "createdAt": ISODate("2026-11-23T15:20:00Z"),
@@ -79,10 +77,9 @@ when persisted to MongoDB.
 
 ## Object ID
 {
-    "id": 123,
-    ...
+    "_id": ObjectId(...)
 }
-*Not* `{"_id": ObjectId(...)}`
+Automatically generated server-side by MongoDB. Not strictly needed for any program operations.
 
 ## Indexes
 account_notes
