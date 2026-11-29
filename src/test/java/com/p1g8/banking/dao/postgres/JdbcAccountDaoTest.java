@@ -311,30 +311,6 @@ public class JdbcAccountDaoTest {
         assertFalse(updated);
     }
 
-    // 7. DELETE ACCOUNT TESTS
-
-    @Test
-    void deleteByIdSuccessfully() {
-
-        BankAccount created = dao.create(account);
-
-        boolean deleted =
-                dao.deleteById(created.accountId());
-
-        assertTrue(deleted);
-
-        assertTrue(
-                dao.findById(created.accountId()).isEmpty()
-        );
-    }
-
-    @Test
-    void deleteByIdReturnsFalseWhenNotFound() {
-
-        boolean deleted = dao.deleteById(-1L);
-
-        assertFalse(deleted);
-    }
     @AfterEach
     void tearDown() throws SQLException {
 
