@@ -45,9 +45,7 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
-        String uniqueText =
-            "testA " + System.currentTimeMillis();
-
+        String uniqueText = "create test " + System.currentTimeMillis();
         AccountNote note =
                 new AccountNote(
                         10L,
@@ -60,9 +58,7 @@ public class MongoAccountNoteDaoTest {
         AccountNote persisted =
                 dao.create(note);
 
-        assertEquals(
-                uniqueText,
-                persisted.getText());
+        assertEquals(uniqueText, persisted.getText());
     }
 
     @Test
