@@ -17,6 +17,7 @@ import com.p1g8.banking.model.NoteFilter;
 import java.util.List;
 import java.util.Properties;
 import java.util.Optional;
+import java.util.UUID;
 
 public class MongoAccountNoteDaoTest {
     
@@ -46,7 +47,7 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
-        String uniqueText = "create test " + System.currentTimeMillis();
+        String uniqueText = "create test " + UUID.randomUUID();
         AccountNote note =
                 new AccountNote(
                         10L,
@@ -68,12 +69,13 @@ public class MongoAccountNoteDaoTest {
         MongoAccountNoteDao dao = createDao();
 
         long accountId = System.currentTimeMillis();
+        String uniqueText = "findByAccountId test " + UUID.randomUUID();
 
         AccountNote note =
             new AccountNote(
                 accountId,
                 10L,
-                "findByAccountId test",
+                uniqueText,
                 List.of("TEST"),
                 null,
                 Instant.now());
@@ -87,8 +89,7 @@ public class MongoAccountNoteDaoTest {
 
         boolean found =
             notes.stream()
-                .anyMatch(n ->
-                    n.getAccountId() == accountId);
+                .anyMatch(n -> uniqueText.equals(n.getText()));
 
         assertTrue(found);
     }
@@ -173,18 +174,19 @@ public class MongoAccountNoteDaoTest {
     }
 
     @Test
-    void findByIdReturnsMatchingNote() throws Exception {
+    void findByTextReturnsMatchingNote() throws Exception {
         MongoAccountNoteDao dao = createDao();
-        long id = System.currentTimeMillis();
+        long accountId = System.currentTimeMillis();
+        String uniqueText = "findByText test " + UUID.randomUUID();
         AccountNote note = new AccountNote(
-            id, id, 1L, "findById test", List.of("lookup"), null, Instant.now());
+            accountId, 1L, uniqueText, List.of("lookup"), null, Instant.now());
         dao.create(note);
 
-        Optional<AccountNote> found = dao.findById(id);
+        Optional<AccountNote> found = dao.findByText(uniqueText);
 
         assertTrue(found.isPresent());
-        assertEquals(id, found.get().getId());
-        assertTrue(dao.findById(Long.MIN_VALUE).isEmpty());
+        assertEquals(uniqueText, found.get().getText());
+        assertTrue(dao.findByText("missing note " + UUID.randomUUID()).isEmpty());
     }
 
     @Test
@@ -192,28 +194,9 @@ public class MongoAccountNoteDaoTest {
         MongoAccountNoteDao dao = createDao();
         long id = System.currentTimeMillis();
         String tag = "distinct-" + id;
-        dao.create(new AccountNote(id, id, 1L, "distinct tag test",
+        dao.create(new AccountNote(id, id, "distinct tag test " + UUID.randomUUID(),
             List.of(tag), null, Instant.now()));
 
         assertTrue(dao.findDistinctTags().contains(tag));
-    }
-
-    @Test
-    void findAccountIdsWithOpenFlagExcludesResolvedFlags() throws Exception {
-        MongoAccountNoteDao dao = createDao();
-        long now = System.currentTimeMillis();
-        long openAccountId = now;
-        long resolvedAccountId = now + 1;
-        dao.create(new AccountNote(now, openAccountId, 1L, "open flag",
-            List.of("suspicious-activity"), null, Instant.now()));
-        dao.create(new AccountNote(now + 1, resolvedAccountId, 1L, "flag raised",
-            List.of("suspicious-activity"), null, Instant.now().minusSeconds(10)));
-        dao.create(new AccountNote(now + 2, resolvedAccountId, 1L, "flag resolved",
-            List.of("resolved"), null, Instant.now()));
-
-        List<Long> flaggedAccountIds = dao.findAccountIdsWithOpenFlag();
-
-        assertTrue(flaggedAccountIds.contains(openAccountId));
-        assertFalse(flaggedAccountIds.contains(resolvedAccountId));
     }
 }

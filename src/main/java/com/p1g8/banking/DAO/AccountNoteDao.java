@@ -8,13 +8,8 @@ import java.util.Optional;
 
 public interface AccountNoteDao {
     AccountNote create(AccountNote note);
-    Optional<AccountNote> findById(long noteId);
+    Optional<AccountNote> findByText(String text);
     List<AccountNote> findByAccountId(long accountId);
     List<AccountNote> findByFilter(NoteFilter filter);
     List<String> findDistinctTags();
-
-    /**
-     * Returns account IDs whose latest suspicious-activity/resolved note is suspicious-activity.
-     */
-    List<Long> findAccountIdsWithOpenFlag();
 }
