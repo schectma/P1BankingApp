@@ -1,26 +1,32 @@
+
 package com.p1g8.banking.model;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
 public class Transaction {
-    private long transactionId;
 
-    private long accountId;
-    private long counterpartyAccountId;
+    private long transactionId;
+    public long accountId;
+    private Long counterpartyAccountId;
 
     private TransactionType type;
     private BigDecimal amount;
     private BigDecimal resultingBalance;
 
-    private long initiatedByEmployeeId;
+    private Long initiatedByEmployeeId;
     private Instant createdAt;
 
-    public Transaction(){
+    public Transaction(
+            long transactionId,
+            long accountId,
+            Long counterpartyAccountId,
+            TransactionType type,
+            BigDecimal amount,
+            BigDecimal resultingBalance,
+            Long initiatedByEmployeeId,
+            Instant createdAt) {
 
-    }
-
-    public Transaction(long transactionId, long accountId, long counterpartyAccountId, TransactionType type, BigDecimal amount, BigDecimal resultingBalance, long initiatedByEmployeeId, Instant createdAt) {
         this.transactionId = transactionId;
         this.accountId = accountId;
         this.counterpartyAccountId = counterpartyAccountId;
@@ -39,12 +45,12 @@ public class Transaction {
         return accountId;
     }
 
-    public long getCounterpartyAccountId() {
+    public Long getCounterpartyAccountId() {
         return counterpartyAccountId;
     }
 
-    public TransactionType getType() {
-        return type;
+    public String getType() {
+        return type.name();
     }
 
     public BigDecimal getAmount() {
@@ -55,7 +61,7 @@ public class Transaction {
         return resultingBalance;
     }
 
-    public long getInitiatedByEmployeeId() {
+    public Long getInitiatedByEmployeeId() {
         return initiatedByEmployeeId;
     }
 
