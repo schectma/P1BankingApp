@@ -3,12 +3,14 @@ package com.p1g8.banking.model;
 import java.time.Instant;
 
 public class Employee {
-   private long employeeId;
-   private String firstName;
-   private String lastName;
-   private String userName;
+    private final long employeeId;
+    private final String firstName;
+    private final String lastName;
+    private final String userName;
 
-   private String passwordHash;
+    private final String passwordHash;
+
+    private final Instant createdAt;
 
     public Employee(long employeeId, String firstName, String lastName, String userName, String passwordHash, Instant createdAt) {
         this.employeeId = employeeId;
@@ -18,8 +20,6 @@ public class Employee {
         this.passwordHash = passwordHash;
         this.createdAt = createdAt;
     }
-
-    private Instant createdAt;
 
    @Override
    public String toString(){
