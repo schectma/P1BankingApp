@@ -14,5 +14,4 @@ public interface AccountDao {
     List<BankAccount> findByCustomerId(long customerId);
     boolean updateStatus(long accountId, AccountStatus status);
     boolean updateBalance(long accountId, BigDecimal balance);
-    boolean deleteById(long accountId);
 }
