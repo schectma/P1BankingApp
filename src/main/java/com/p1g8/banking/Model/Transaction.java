@@ -6,10 +6,10 @@ import java.time.Instant;
 public class Transaction {
     private long transactionId;
 
-    public long accountId;
+    private long accountId;
     private long counterpartyAccountId;
 
-    TransactionType type;
+    private TransactionType type;
     private BigDecimal amount;
     private BigDecimal resultingBalance;
 
