@@ -1,180 +1,270 @@
 package com.p1g8.banking.dao.postgres;
 
 import com.p1g8.banking.config.ConnectionProvider;
-import com.p1g8.banking.dao.TransactionDao;
-import com.p1g8.banking.exception.DataAccessException;
+import com.p1g8.banking.config.PostgresConnectionProvider;
+import com.p1g8.banking.config.PropertiesLoader;
+import com.p1g8.banking.model.AccountStatus;
+import com.p1g8.banking.model.AccountType;
+import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Transaction;
+import com.p1g8.banking.model.TransactionFilter;
 import com.p1g8.banking.model.TransactionType;
-import java.sql.*;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public class JdbcTransactionDao implements TransactionDao {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-    private final ConnectionProvider connectionProvider;
+class JdbcTransactionDaoTest {
 
+    private ConnectionProvider provider;
+    private JdbcTransactionDao dao;
+    private JdbcAccountDao accountDao;
+    private long customerId;
+    private BankAccount account;
 
-    public JdbcTransactionDao(ConnectionProvider connectionProvider) {
-        this.connectionProvider = connectionProvider;
-    }
+    @BeforeEach
+    void setUp() throws SQLException {
+        provider = new PostgresConnectionProvider(PropertiesLoader.load());
+        dao = new JdbcTransactionDao(provider);
+        accountDao = new JdbcAccountDao(provider);
 
-    // Create a new Transaction
-    @Override
-    public Transaction create(Transaction transaction) {
-        String sql = """
-                INSERT INTO transactions  (
-                account_id,
-                transaction_type,
-                amount,
-                resulting_balance,
-                counterparty_account_id,
-                initiated_by_employee_id
-                )
-                VALUES (?, ?, ?, ?, ?, ?)
-                RETURNING *
-                """;
-        try (Connection conn = connectionProvider.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setLong(1, transaction.getAccountId());
-            ps.setString(2, transaction.getType());
-            ps.setBigDecimal(3, transaction.getAmount());
-            ps.setBigDecimal(4, transaction.getResultingBalance());
-            ps.setObject(5, transaction.getCounterpartyAccountId(), Types.BIGINT);
-            ps.setObject(6, transaction.getInitiatedByEmployeeId(), Types.BIGINT);
-
-            try(ResultSet rs = ps.executeQuery()){
-                if(rs.next()){
-                    return mapRow(rs);
-                }
-            }
-            throw new DataAccessException("Failed to create transaction", null);
-        } catch(SQLException e){
-            throw new DataAccessException("Error Creating transaction", e);
-        }
-    }
-
-    //Let's find transaction by ID
-    @Override
-    public Optional<Transaction> findById(long transactionId) {
-
-        String sql = """
-               SELECT * FROM transactions WHERE id = ?
-               """;
-        try(Connection conn = connectionProvider.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)){
-
-            ps.setLong(1, transactionId);
-
-            try(ResultSet rs = ps.executeQuery()){
-                if(rs.next()){
-                    return Optional.of(mapRow(rs));
-                }
-                return Optional.empty();
-            }
-        } catch(SQLException e){
-            throw new DataAccessException("Error finding transaction by Id", e);
-        }
-    }
-
-    //Find all transactions by account ID
-    @Override
-    public List<Transaction> findByAccountId(long accountId) {
-        String sql = """
-                SELECT * FROM transactions WHERE account_id = ?
-                ORDER BY created_at DESC, id DESC
-                """;
-        List<Transaction> transactions = new ArrayList<>();
-        try(Connection conn = connectionProvider.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)){
-
-            ps.setLong(1, accountId);
-
-            try(ResultSet rs = ps.executeQuery()){
-                while(rs.next()){
-                    transactions.add(mapRow(rs));
-                }
-            }
-            return transactions;
-        } catch (SQLException e){
-            throw new DataAccessException("Error finding transactions by account ID", e);
-        }
-    }
-    // find transactions by account Id and data range.
-    @Override
-    public List<Transaction> findByAccountIdAndDateRange(long accountId, Instant start, Instant end) {
-        if(start == null || end == null || start.isAfter(end)){
-            throw new IllegalArgumentException("Invalid data range");
-        }
-        String sql = """
-                SELECT * FROM transactions WHERE account_id =?
-                AND created_at >= ?
-                AND created_at <= ?
-                ORDER BY created_at DESC, id DESC
-                """;
-        List<Transaction> transactions = new ArrayList<>();
-        try(Connection conn = connectionProvider.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)){
-
-            ps.setLong(1, accountId);
-            ps.setObject(2, start.atOffset(ZoneOffset.UTC));
-            ps.setObject(3, end.atOffset(ZoneOffset.UTC));
-
-            try(ResultSet rs = ps.executeQuery()){
-                while(rs.next()){
-                    transactions.add(mapRow(rs));
-                }
-            }
-            return transactions;
-        } catch (SQLException e){
-            throw new DataAccessException("Error finding transactions by date range ", e);
-        }
-    }
-    // Let's find transactions by account ID and type
-    @Override
-    public List<Transaction> findByAccountIdAndType(long accountId, TransactionType type) {
-        if(type == null){
-            throw new IllegalArgumentException("Transaction type can not be null");
-        }
-        String sql = """
-                SELECT * FROM transactions where account_id = ? AND transaction_type = ?
-                ORDER BY created_at DESC, id DESC
+        String customerSql = """
+                INSERT INTO customers
+                (first_name, last_name, user_name, password_hash)
+                VALUES (?, ?, ?, ?)
+                RETURNING id
                 """;
 
-        List<Transaction> transactions = new ArrayList<>();
-        try(Connection conn = connectionProvider.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)){
+        try (Connection conn = provider.getConnection();
+             PreparedStatement ps = conn.prepareStatement(customerSql)) {
+            ps.setString(1, "Test");
+            ps.setString(2, "TransactionCustomer");
+            ps.setString(3, "txn_test_" + UUID.randomUUID());
+            ps.setString(4, "test_hash");
 
-            ps.setLong(1, accountId);
-            ps.setString(2, type.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                assertTrue(rs.next());
+                customerId = rs.getLong("id");
+            }
+        }
 
-            try(ResultSet rs = ps.executeQuery()){
-                while (rs.next()){
-                    transactions.add(mapRow(rs));
+        account = accountDao.create(new BankAccount(
+                0,
+                customerId,
+                "TXN" + UUID.randomUUID().toString().replace("-", "").substring(0, 17),
+                AccountType.CHECKING,
+                new BigDecimal("1000.00"),
+                AccountStatus.ACTIVE,
+                Instant.now()
+        ));
+    }
+
+    @AfterEach
+    void tearDown() throws SQLException {
+        if (provider == null) {
+            return;
+        }
+
+        try (Connection conn = provider.getConnection()) {
+            if (account != null) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM transactions WHERE account_id = ?")) {
+                    ps.setLong(1, account.accountId());
+                    ps.executeUpdate();
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM bank_accounts WHERE id = ?")) {
+                    ps.setLong(1, account.accountId());
+                    ps.executeUpdate();
                 }
             }
-            return transactions;
-        } catch (SQLException e){
-            throw new DataAccessException("Error finding transactions by type", e);
+
+            if (customerId > 0) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM customers WHERE id = ?")) {
+                    ps.setLong(1, customerId);
+                    ps.executeUpdate();
+                }
+            }
         }
     }
 
+    private Transaction createTransaction(TransactionType type) {
+        return dao.create(new Transaction(
+                0,
+                account.accountId(),
+                null,
+                type,
+                new BigDecimal("25.00"),
+                new BigDecimal("975.00"),
+                null,
+                Instant.now()
+        ));
+    }
 
-    //Helper Method: Map Resultset to transaction object
-    private Transaction mapRow(ResultSet rs) throws SQLException{
-        return new Transaction(rs.getLong("id"),
-                rs.getLong("account_id"),
-                rs.getObject("counterparty_account_id", Long.class),
-                TransactionType.valueOf(rs.getString("transaction_type")),
-                rs.getBigDecimal("amount"),
-                rs.getBigDecimal("resulting_balance"),
-                rs.getObject("initiated_by_employee_id", Long.class),
-                rs.getObject("created_at", OffsetDateTime.class).toInstant()
+    @Test
+    void createPersistsTransaction() {
+        Transaction created = createTransaction(TransactionType.DEPOSIT);
+
+        assertTrue(created.getTransactionId() > 0);
+        assertEquals(account.accountId(), created.getAccountId());
+        assertEquals(TransactionType.DEPOSIT, created.getType());
+        assertEquals(0, new BigDecimal("25.00").compareTo(created.getAmount()));
+        assertEquals(0, new BigDecimal("975.00").compareTo(created.getResultingBalance()));
+        assertNotNull(created.getCreatedAt());
+    }
+
+    @Test
+    void findByIdReturnsTransaction() {
+        Transaction created = createTransaction(TransactionType.WITHDRAWAL);
+
+        Optional<Transaction> found = dao.findById(created.getTransactionId());
+
+        assertTrue(found.isPresent());
+        assertEquals(created.getTransactionId(), found.get().getTransactionId());
+        assertEquals(TransactionType.WITHDRAWAL, found.get().getType());
+    }
+
+    @Test
+    void findByIdReturnsEmptyWhenMissing() {
+        assertTrue(dao.findById(-1L).isEmpty());
+    }
+
+    @Test
+    void findByAccountIdReturnsTransactions() {
+        Transaction first = createTransaction(TransactionType.DEPOSIT);
+        Transaction second = createTransaction(TransactionType.WITHDRAWAL);
+
+        List<Transaction> found = dao.findByAccountId(account.accountId());
+
+        assertEquals(2, found.size());
+        assertTrue(found.stream().anyMatch(transaction ->
+                transaction.getTransactionId() == first.getTransactionId()));
+        assertTrue(found.stream().anyMatch(transaction ->
+                transaction.getTransactionId() == second.getTransactionId()));
+    }
+
+    @Test
+    void findByAccountIdReturnsEmptyListWhenNoneExist() {
+        List<Transaction> found = dao.findByAccountId(account.accountId());
+
+        assertNotNull(found);
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void findByAccountIdAndTypeReturnsMatchingTransactions() {
+        createTransaction(TransactionType.DEPOSIT);
+        createTransaction(TransactionType.WITHDRAWAL);
+
+        List<Transaction> found = dao.findByAccountIdAndType(
+                account.accountId(), TransactionType.DEPOSIT);
+
+        assertEquals(1, found.size());
+        assertEquals(TransactionType.DEPOSIT, found.get(0).getType());
+    }
+
+    @Test
+    void findByAccountIdAndTypeReturnsEmptyListWhenNoMatch() {
+        createTransaction(TransactionType.DEPOSIT);
+
+        List<Transaction> found = dao.findByAccountIdAndType(
+                account.accountId(), TransactionType.WIRE_OUT);
+
+        assertNotNull(found);
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void findByAccountIdAndTypeRejectsNullType() {
+        assertThrows(IllegalArgumentException.class,
+                () -> dao.findByAccountIdAndType(account.accountId(), null));
+    }
+
+    @Test
+    void findByAccountIdAndDateRangeReturnsMatchingTransactions() {
+        Transaction created = createTransaction(TransactionType.DEPOSIT);
+        Instant start = created.getCreatedAt().minusSeconds(60);
+        Instant end = created.getCreatedAt().plusSeconds(60);
+
+        List<Transaction> found = dao.findByAccountIdAndDateRange(
+                account.accountId(), start, end);
+
+        assertFalse(found.isEmpty());
+        assertTrue(found.stream().anyMatch(transaction ->
+                transaction.getTransactionId() == created.getTransactionId()));
+    }
+
+    @Test
+    void findByAccountIdAndDateRangeRejectsNullStart() {
+        assertThrows(IllegalArgumentException.class,
+                () -> dao.findByAccountIdAndDateRange(
+                        account.accountId(), null, Instant.now()));
+    }
+
+    @Test
+    void findByAccountIdAndDateRangeRejectsNullEnd() {
+        assertThrows(IllegalArgumentException.class,
+                () -> dao.findByAccountIdAndDateRange(
+                        account.accountId(), Instant.now(), null));
+    }
+
+    @Test
+    void findByAccountIdAndDateRangeRejectsStartAfterEnd() {
+        Instant now = Instant.now();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> dao.findByAccountIdAndDateRange(
+                        account.accountId(), now.plusSeconds(60), now));
+    }
+
+    @Test
+    void findByFilterReturnsMatchingTransactions() {
+        Transaction created = createTransaction(TransactionType.DEPOSIT);
+        TransactionFilter filter = new TransactionFilter(
+                account.accountId(),
+                TransactionType.DEPOSIT,
+                created.getCreatedAt().minusSeconds(60),
+                created.getCreatedAt().plusSeconds(60)
         );
+
+        List<Transaction> found = dao.findByFilter(filter);
+
+        assertFalse(found.isEmpty());
+        assertTrue(found.stream().anyMatch(transaction ->
+                transaction.getTransactionId() == created.getTransactionId()));
     }
 
+    @Test
+    void findByFilterReturnsEmptyListWhenNoMatches() {
+        createTransaction(TransactionType.WITHDRAWAL);
+        TransactionFilter filter = new TransactionFilter(
+                account.accountId(),
+                TransactionType.DEPOSIT,
+                Instant.now().minusSeconds(60),
+                Instant.now().plusSeconds(60)
+        );
+
+        List<Transaction> found = dao.findByFilter(filter);
+
+        assertNotNull(found);
+        assertTrue(found.isEmpty());
+    }
 }

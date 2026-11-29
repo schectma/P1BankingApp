@@ -4,6 +4,7 @@ import com.p1g8.banking.config.ConnectionProvider;
 import com.p1g8.banking.dao.TransactionDao;
 import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.model.Transaction;
+import com.p1g8.banking.model.TransactionFilter;
 import com.p1g8.banking.model.TransactionType;
 import java.sql.*;
 import java.time.Instant;
@@ -41,7 +42,7 @@ public class JdbcTransactionDao implements TransactionDao {
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setLong(1, transaction.getAccountId());
-            ps.setString(2, transaction.getType());
+            ps.setString(2, transaction.getType().name());
             ps.setBigDecimal(3, transaction.getAmount());
             ps.setBigDecimal(4, transaction.getResultingBalance());
             ps.setObject(5, transaction.getCounterpartyAccountId(), Types.BIGINT);
@@ -160,6 +161,46 @@ public class JdbcTransactionDao implements TransactionDao {
             return transactions;
         } catch (SQLException e){
             throw new DataAccessException("Error finding transactions by type", e);
+        }
+    }
+
+    @Override
+    public List<Transaction> findByFilter(TransactionFilter filter) {
+        if (filter == null) {
+            throw new IllegalArgumentException("filter cannot be null");
+        }
+
+        String sql = """
+            SELECT *
+            FROM transactions
+            WHERE account_id = ?
+            AND transaction_type = ?
+            AND created_at >= ?
+            AND created_at < ?
+            ORDER BY created_at DESC, id DESC
+            """;
+
+        List<Transaction> transactions = new ArrayList<>();
+
+        try (Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, filter.getAccountId());
+            ps.setString(2, filter.getType().name());
+            ps.setObject(3, filter.getFrom().atOffset(ZoneOffset.UTC));
+            ps.setObject(4, filter.getToExclusive().atOffset(ZoneOffset.UTC));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    transactions.add(mapRow(rs));
+                }
+            }
+
+            return transactions;
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Error finding transactions by filter",
+                    e);
         }
     }
 
