@@ -47,7 +47,7 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
-        String uniqueText = "create test " + System.currentTimeMillis();
+        String uniqueText = "create test " + UUID.randomUUID();
         AccountNote note =
                 new AccountNote(
                         10L,
