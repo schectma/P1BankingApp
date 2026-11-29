@@ -49,8 +49,8 @@ public class Transaction {
         return counterpartyAccountId;
     }
 
-    public String getType() {
-        return type.name();
+    public TransactionType getType() {
+        return type;
     }
 
     public BigDecimal getAmount() {

@@ -18,9 +18,9 @@ import com.p1g8.banking.config.PropertiesLoader;
 import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.model.Customer;
 
-public class PostgresCustomerDaoTest {
+public class JdbcCustomerDaoTest {
     
-    private PostgresCustomerDao dao;
+    private JdbcCustomerDao dao;
     private Customer customer;
 
     @BeforeEach
@@ -31,7 +31,7 @@ public class PostgresCustomerDaoTest {
         ConnectionProvider provider =
                 new PostgresConnectionProvider(props);
 
-        dao = new PostgresCustomerDao(provider);
+        dao = new JdbcCustomerDao(provider);
 
         String uniqueUsername = "test_" + UUID.randomUUID();
 
