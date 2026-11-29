@@ -45,12 +45,12 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
+        String uniqueText = "create test " + System.currentTimeMillis();
         AccountNote note =
                 new AccountNote(
-                        999999L,
                         10L,
                         20L,
-                        "DAO create test",
+                        uniqueText,
                         List.of("TEST"),
                         null,
                         Instant.now());
@@ -58,9 +58,7 @@ public class MongoAccountNoteDaoTest {
         AccountNote persisted =
                 dao.create(note);
 
-        assertEquals(
-                note.getId(),
-                persisted.getId());
+        assertEquals(uniqueText, persisted.getText());
     }
 
     @Test
@@ -68,13 +66,10 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
-        long uniqueId = System.currentTimeMillis();
-
-        long accountId = 424242L;
+        long accountId = System.currentTimeMillis();
 
         AccountNote note =
             new AccountNote(
-                uniqueId,
                 accountId,
                 10L,
                 "findByAccountId test",
@@ -92,7 +87,7 @@ public class MongoAccountNoteDaoTest {
         boolean found =
             notes.stream()
                 .anyMatch(n ->
-                    n.getId() == uniqueId);
+                    n.getAccountId() == accountId);
 
         assertTrue(found);
     }
@@ -102,13 +97,13 @@ public class MongoAccountNoteDaoTest {
 
         MongoAccountNoteDao dao = createDao();
 
-        long id = System.currentTimeMillis();
+        String uniqueText =
+            "findByFilter() note test " + System.currentTimeMillis();
 
         AccountNote note = new AccountNote(
-            id,
             12345L,
             1L,
-            "Account filter test",
+            uniqueText,
             List.of("TEST"),
             null,
             Instant.now());
@@ -125,10 +120,13 @@ public class MongoAccountNoteDaoTest {
 
         List<AccountNote> results = dao.findByFilter(filter);
 
-        assertTrue(
-            results.stream()
-                .anyMatch(
-                    n -> n.getId() == id));
+        assertTrue(results.stream()
+            .anyMatch(
+                n -> uniqueText.equals(
+                    n.getText()
+                )
+            )
+        );
     }
 
     @Test
@@ -138,15 +136,14 @@ public class MongoAccountNoteDaoTest {
         MongoAccountNoteDao dao =
                 createDao();
 
-        long uniqueId =
-                System.currentTimeMillis();
+        String uniqueText =
+            "findByFilter() tag test " + System.currentTimeMillis();
 
         AccountNote note =
                 new AccountNote(
-                        uniqueId,
-                        uniqueId,
+                        12345L,
                         1L,
-                        "Tag filter test",
+                        uniqueText,
                         List.of("WIRE_TRANSFER"),
                         null,
                         Instant.now());
@@ -165,9 +162,12 @@ public class MongoAccountNoteDaoTest {
         List<AccountNote> results =
                 dao.findByFilter(filter);
 
-        assertTrue(
-                results.stream()
-                        .anyMatch(
-                                n -> n.getId() == uniqueId));
+        assertTrue(results.stream()
+            .anyMatch(
+                n -> uniqueText.equals(
+                    n.getText()
+                )
+            )
+        );
     }
 }
