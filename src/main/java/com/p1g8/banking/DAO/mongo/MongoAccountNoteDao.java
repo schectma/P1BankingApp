@@ -6,15 +6,12 @@ import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Sorts;
 import com.p1g8.banking.dao.AccountNoteDao;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.NoteFilter;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -59,8 +56,8 @@ public class MongoAccountNoteDao implements AccountNoteDao {
     }
 
     @Override
-    public Optional<AccountNote> findById(long noteId) {
-        Document document = collection.find(Filters.eq("id", noteId)).first();
+    public Optional<AccountNote> findByText(String text) {
+        Document document = collection.find(Filters.eq("text", text)).first();
         return document == null
             ? Optional.empty()
             : Optional.of(fromDocument(document));
@@ -89,29 +86,6 @@ public class MongoAccountNoteDao implements AccountNoteDao {
         collection.distinct("tags", String.class).into(tags);
         tags.sort(String::compareTo);
         return tags;
-    }
-
-    @Override
-    public List<Long> findAccountIdsWithOpenFlag() {
-        Bson relevantFlags = Filters.in("tags", List.of("suspicious-activity", "resolved"));
-        FindIterable<Document> documents = collection.find(relevantFlags)
-            .sort(Sorts.ascending("accountId", "createdAt", "id"));
-        Map<Long, Boolean> openByAccount = new LinkedHashMap<>();
-
-        for (Document document : documents) {
-            long accountId = document.getLong("accountId");
-            List<String> tags = document.getList("tags", String.class);
-            if (tags.contains("resolved")) {
-                openByAccount.put(accountId, false);
-            } else if (tags.contains("suspicious-activity")) {
-                openByAccount.put(accountId, true);
-            }
-        }
-
-        return openByAccount.entrySet().stream()
-            .filter(Map.Entry::getValue)
-            .map(Map.Entry::getKey)
-            .toList();
     }
 
     @Override
