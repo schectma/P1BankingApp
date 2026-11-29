@@ -94,7 +94,7 @@ public class JdbcAccountDaoTest {
         assertEquals(account.status(), created.status());
         assertEquals(0,
                 account.balance().compareTo(created.balance()));
-        assertNotNull(created.createdAT());
+        assertNotNull(created.createdAt());
     }
 
     @Test
