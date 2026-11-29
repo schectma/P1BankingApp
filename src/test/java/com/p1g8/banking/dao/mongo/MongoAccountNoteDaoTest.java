@@ -98,7 +98,7 @@ public class MongoAccountNoteDaoTest {
         MongoAccountNoteDao dao = createDao();
 
         String uniqueText =
-            "Account filter test " + System.currentTimeMillis();
+            "findByFilter() note test " + System.currentTimeMillis();
 
         AccountNote note = new AccountNote(
             12345L,
@@ -120,10 +120,13 @@ public class MongoAccountNoteDaoTest {
 
         List<AccountNote> results = dao.findByFilter(filter);
 
-        assertTrue(
-            results.stream()
-                .anyMatch(
-                    n -> uniqueText.equals(n.getText())));
+        assertTrue(results.stream()
+            .anyMatch(
+                n -> uniqueText.equals(
+                    n.getText()
+                )
+            )
+        );
     }
 
     @Test
@@ -134,7 +137,7 @@ public class MongoAccountNoteDaoTest {
                 createDao();
 
         String uniqueText =
-            "Tag filter test " + System.currentTimeMillis();
+            "findByFilter() tag test " + System.currentTimeMillis();
 
         AccountNote note =
                 new AccountNote(
@@ -159,9 +162,12 @@ public class MongoAccountNoteDaoTest {
         List<AccountNote> results =
                 dao.findByFilter(filter);
 
-        assertTrue(
-                results.stream()
-                        .anyMatch(
-                                n -> uniqueText.equals(n.getText())));
+        assertTrue(results.stream()
+            .anyMatch(
+                n -> uniqueText.equals(
+                    n.getText()
+                )
+            )
+        );
     }
 }
