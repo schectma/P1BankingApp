@@ -22,9 +22,15 @@ public class MongoLogDao implements LogDao {
     private final MongoCollection<Document> collection;
 
     public MongoLogDao(MongoDatabase database) {
+        this(database, "activity_logs");
+    }
+
+    public MongoLogDao(
+        MongoDatabase database,
+        String collectionName) {
+
         this.collection =
-                database.getCollection(
-                        "activity_logs");
+            database.getCollection(collectionName);
     }
 
     Document toDocument(Log log) {
