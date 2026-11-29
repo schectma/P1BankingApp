@@ -10,7 +10,7 @@ public class Transaction {
     public long accountId;
     private Long counterpartyAccountId;
 
-    TransactionType type;
+    private TransactionType type;
     private BigDecimal amount;
     private BigDecimal resultingBalance;
 
