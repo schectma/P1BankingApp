@@ -9,15 +9,36 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Properties;
+import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.p1g8.banking.config.MongoConfig;
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import com.mongodb.client.MongoDatabase;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Log;
 import com.p1g8.banking.model.LogFilter;
 
 public class MongoLogDaoTest {
+
+    private MongoClient mongoClient;
+    private MongoDatabase database;
+    private String collectionName;
+
+    @AfterEach
+    void cleanUp() {
+        try {
+            if (database != null && collectionName != null) {
+                database.getCollection(collectionName).drop();
+            }
+        } finally {
+            if (mongoClient != null) {
+                mongoClient.close();
+            }
+        }
+    }
 
     private MongoLogDao createDao() throws Exception {
 
@@ -34,9 +55,14 @@ public class MongoLogDaoTest {
             properties.load(in);
         }
 
-        MongoConfig config = new MongoConfig(properties);
+        mongoClient = MongoClients.create(
+            properties.getProperty("mongo.connection.uri"));
+        database = mongoClient.getDatabase(
+            properties.getProperty("mongo.database.name"));
+        collectionName = "activity_logs_test_"
+            + UUID.randomUUID().toString().replace("-", "");
 
-        return new MongoLogDao(config.getDatabase());
+        return new MongoLogDao(database, collectionName);
     }
 
     @Test
