@@ -241,6 +241,12 @@ class AccountServiceTest {
 
         assertEquals(AccountStatus.ACTIVE, account.status());
     }
+@Test
+void shouldRejectNullCustomerId() {
+    assertThrows(
+            ValidationException.class,
+            () -> accountService.getCustomerAccounts(null));
+}
 
     // Fake DAO for database-independent unit testing
 
