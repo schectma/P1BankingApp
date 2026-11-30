@@ -99,3 +99,15 @@ Transfers are atomic within PostgreSQL. The service calls a transfer-specific DA
 ## PostgreSQL and MongoDB
 
 PostgreSQL is the system of record for balances and money movement. MongoDB notes and activity logs are not part of the PostgreSQL transaction: write them only after the transfer commits. A MongoDB failure must not undo or misrepresent the completed transfer; report the secondary failure clearly so it can be handled separately.
+# Configuration and DAO Wiring
+
+Copy `src/main/resources/application.properties.example` to
+`src/main/resources/application.properties` and set the PostgreSQL URL,
+username, and password, plus the MongoDB connection URI and database name.
+The real `application.properties` file is excluded from Git.
+
+Load the settings with `PropertiesLoader.load()` and pass them to
+`DaoFactory`. The factory provides the PostgreSQL and MongoDB DAO interfaces
+for application services. Close the factory when the application exits; it
+closes the MongoDB client. PostgreSQL connections are opened and closed by
+individual DAO operations.

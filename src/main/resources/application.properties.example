@@ -1,0 +1,6 @@
+db.url=jdbc:postgresql://localhost:5432/banking_app
+db.username=YOUR_POSTGRES_USERNAME
+db.password=YOUR_POSTGRES_PASSWORD
+
+mongo.connection.uri=mongodb://localhost:27017
+mongo.database.name=banking_app
