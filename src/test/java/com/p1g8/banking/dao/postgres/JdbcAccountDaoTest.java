@@ -310,6 +310,23 @@ public class JdbcAccountDaoTest {
 
         assertFalse(updated);
     }
+    @Test
+    void closeAccountRejectsIncorrectCustomer() {
+
+        BankAccount created = dao.create(account);
+
+        dao.updateBalance(created.accountId(), BigDecimal.ZERO);
+
+        boolean closed = dao.closeAccount(
+                created.accountId(), customerId + 1);
+
+        assertFalse(closed);
+
+        BankAccount existingAccount = dao.findById(created.accountId())
+                .orElseThrow();
+
+        assertEquals(AccountStatus.ACTIVE, existingAccount.status());
+    }
 
     @AfterEach
     void tearDown() throws SQLException {

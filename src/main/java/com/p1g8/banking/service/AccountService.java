@@ -10,6 +10,7 @@ import com.p1g8.banking.model.BankAccount;
 import java.security.SecureRandom;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 public class AccountService {
@@ -26,7 +27,15 @@ public class AccountService {
         if(customerId == null || customerId <=0){
             throw new ValidationException("Invalid customer Id");
         }
-        return accountDao.findByCustomerId(customerId);
+       List<BankAccount> accounts = accountDao.findByCustomerId(customerId);
+        List<BankAccount> visibleAccounts = new ArrayList<>();
+
+        for(BankAccount account : accounts){
+            if(account.status() != AccountStatus.CLOSED){
+                visibleAccounts.add(account);
+            }
+        }
+        return visibleAccounts;
     }
 
     //Validate account ownership
@@ -75,5 +84,19 @@ public class AccountService {
             number.append(random.nextInt(10)); //Generates a random number between 0 and 9 -- combining a/c no looks like 4627382018
         }
         return number.toString();
+    }
+
+    //Close an eligible account - based on US-9
+    public void closeAccount(long customerId, long accountId){
+        BankAccount account = getCustomerAccount(customerId, accountId);
+        if(account.status() != AccountStatus.ACTIVE){
+            throw new ValidationException("Only active accounts can be closed. ");
+        }
+        if(account.balance().compareTo(BigDecimal.ZERO) !=0){
+            throw new ValidationException("Account balance must be zero before closing.");
+        }
+        if(!accountDao.closeAccount(accountId, customerId)){
+            throw new ValidationException("Unable to close account.");
+        }
     }
 }
