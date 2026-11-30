@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.util.Properties;
 
 public class PropertiesLoader {
-    
+
     private static final String FILE_NAME = "application.properties";
 
     private PropertiesLoader() {
@@ -30,5 +30,14 @@ public class PropertiesLoader {
                 throw new RuntimeException(
                     "Failed to load properties", e);
             }
+    }
+
+    static String requireProperty(Properties properties, String name) {
+        String value = properties.getProperty(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(
+                "Missing required configuration property: " + name);
+        }
+        return value;
     }
 }
