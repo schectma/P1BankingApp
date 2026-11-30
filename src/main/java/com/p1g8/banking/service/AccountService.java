@@ -95,7 +95,7 @@ public class AccountService {
         if(account.balance().compareTo(BigDecimal.ZERO) !=0){
             throw new ValidationException("Account balance must be zero before closing.");
         }
-        if(!accountDao.closeAccount(accountId, customerId)){
+        if(!accountDao.closeAccount(customerId, accountId)){
             throw new ValidationException("Unable to close account.");
         }
     }

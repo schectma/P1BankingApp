@@ -18,6 +18,6 @@ public interface TransactionDao {
     List<Transaction> findByAccountIdAndType(long accountId, TransactionType type);
     List<Transaction> findByFilter(TransactionFilter filter);
     void deposit(long customerId, long accountId, BigDecimal amount);
-
+    void withdraw(long customerId, long accountId, BigDecimal amount);
 
 }

@@ -361,8 +361,8 @@ class TransactionServiceTest {
         }
 
         @Override
-        public boolean closeAccount(long accountId,
-                                    long customerId) {
+        public boolean closeAccount(long customerId,
+                                    long accountId) {
             throw new UnsupportedOperationException();
         }
     }

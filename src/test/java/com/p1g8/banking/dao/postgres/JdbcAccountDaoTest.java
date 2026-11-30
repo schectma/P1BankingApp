@@ -328,6 +328,25 @@ public class JdbcAccountDaoTest {
         assertEquals(AccountStatus.ACTIVE, existingAccount.status());
     }
 
+    @Test
+    void closeAccountClosesOwnedActiveZeroBalanceAccount() {
+        BankAccount created = dao.create(account);
+        dao.updateBalance(created.accountId(), BigDecimal.ZERO);
+
+        assertTrue(dao.closeAccount(customerId, created.accountId()));
+        assertEquals(AccountStatus.CLOSED,
+                dao.findById(created.accountId()).orElseThrow().status());
+    }
+
+    @Test
+    void closeAccountReturnsFalseForNonzeroBalance() {
+        BankAccount created = dao.create(account);
+
+        assertFalse(dao.closeAccount(customerId, created.accountId()));
+        assertEquals(AccountStatus.ACTIVE,
+                dao.findById(created.accountId()).orElseThrow().status());
+    }
+
     @AfterEach
     void tearDown() throws SQLException {
 
