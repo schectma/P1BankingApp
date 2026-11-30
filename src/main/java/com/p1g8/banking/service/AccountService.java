@@ -19,7 +19,7 @@ public class AccountService {
 
     //View all customer accounts
     public List<BankAccount> getCustomerAccounts (Long customerId){
-        if(customerId <=0){
+        if(customerId <=0 || customerId == null){
             throw new ValidationException("Invalid customer Id");
         }
         return accountDao.findByCustomerId(customerId);
