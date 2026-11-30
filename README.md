@@ -89,3 +89,25 @@ activity_logs
 - employeeId
 - createdAt
 ![alt text](image.png)
+
+# Transaction Management
+
+## PostgreSQL Transfers
+
+Transfers are atomic within PostgreSQL. The service calls a transfer-specific DAO operation through its interface; the JDBC implementation owns one connection for the complete operation. It disables auto-commit, locks both accounts in a consistent order, validates the locked account state and available funds, updates both balances, and records the `TRANSFER_OUT` and `TRANSFER_IN` rows before committing. Any failure before commit rolls back the whole operation. Do not implement a transfer by composing the existing standalone account DAO calls, since each obtains its own connection.
+
+## PostgreSQL and MongoDB
+
+PostgreSQL is the system of record for balances and money movement. MongoDB notes and activity logs are not part of the PostgreSQL transaction: write them only after the transfer commits. A MongoDB failure must not undo or misrepresent the completed transfer; report the secondary failure clearly so it can be handled separately.
+# Configuration and DAO Wiring
+
+Copy `src/main/resources/application.properties.example` to
+`src/main/resources/application.properties` and set the PostgreSQL URL,
+username, and password, plus the MongoDB connection URI and database name.
+The real `application.properties` file is excluded from Git.
+
+Load the settings with `PropertiesLoader.load()` and pass them to
+`DaoFactory`. The factory provides the PostgreSQL and MongoDB DAO interfaces
+for application services. Close the factory when the application exits; it
+closes the MongoDB client. PostgreSQL connections are opened and closed by
+individual DAO operations.
