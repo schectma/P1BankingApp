@@ -16,6 +16,7 @@ import com.p1g8.banking.config.ConnectionProvider;
 import com.p1g8.banking.config.PostgresConnectionProvider;
 import com.p1g8.banking.config.PropertiesLoader;
 import com.p1g8.banking.exception.DataAccessException;
+import com.p1g8.banking.exception.DuplicateDataException;
 import com.p1g8.banking.model.Customer;
 
 public class JdbcCustomerDaoTest {
@@ -48,6 +49,19 @@ public class JdbcCustomerDaoTest {
     void createReturnsGeneratedId() {
         Customer created = dao.create(customer);
         assertTrue(created.getCustomerId() > 0);
+    }
+
+    @Test
+    void createRejectsDuplicateUsername() {
+        dao.create(customer);
+        Customer duplicate = new Customer(
+                0,
+                "Another",
+                "Customer",
+                customer.getUsername(),
+                "passhash");
+
+        assertThrows(DuplicateDataException.class, () -> dao.create(duplicate));
     }
 
     /* findById() */
