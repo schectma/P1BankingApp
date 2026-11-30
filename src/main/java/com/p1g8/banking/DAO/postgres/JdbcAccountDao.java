@@ -8,7 +8,6 @@ import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
 import com.p1g8.banking.model.BankAccount;
 import org.postgresql.util.PSQLState;
-
 import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
@@ -177,6 +176,27 @@ public class JdbcAccountDao implements AccountDao {
         }
     }
 
+    @Override
+    public boolean closeAccount(long accountId, long customerId) {
+        String sql = """
+                UPDATE bank_accounts
+                SET status = 'CLOSED', status_changed_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND customer_id = ? AND status = 'ACTIVE' AND balance = 0
+                """;
+
+        try(Connection conn = connectionProvider.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)){
+
+            ps.setLong(1, accountId);
+            ps.setLong(2, customerId);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e){
+            throw new DataAccessException("Error closing account", e);
+        }
+    }
+
+
     //Convert ResultSet into bankAccount
   BankAccount mapRow(ResultSet rs) throws SQLException{
         return new BankAccount(rs.getLong("id"),
@@ -188,5 +208,6 @@ public class JdbcAccountDao implements AccountDao {
                                 rs.getTimestamp("created_at").toInstant()
                 );
     }
+
 
 }
