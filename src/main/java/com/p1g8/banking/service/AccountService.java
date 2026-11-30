@@ -4,21 +4,25 @@ import com.p1g8.banking.dao.AccountDao;
 import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
+import com.p1g8.banking.model.AccountStatus;
+import com.p1g8.banking.model.AccountType;
 import com.p1g8.banking.model.BankAccount;
-
+import java.security.SecureRandom;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 public class AccountService {
 
     private final AccountDao accountDao;
+    private final SecureRandom random = new SecureRandom();
 
     public AccountService(AccountDao accountDao) {
         this.accountDao = accountDao;
     }
 
     //View all customer accounts
-    public List<BankAccount> getCustomerAccounts (Long customerId){
+    public List<BankAccount> getCustomerAccounts (long customerId){
         if(customerId <=0){
             throw new ValidationException("Invalid customer Id");
         }
@@ -39,8 +43,37 @@ public class AccountService {
         return account;
     }
 
-    //View balance of account
+    //View the balance of account
     public BigDecimal getBalance(long customerId, long accountId){
         return getCustomerAccount(customerId, accountId).balance();
+    }
+
+    //Let's open checking account according to US-5
+    public BankAccount openCheckingAccount(long customerId){
+        return openAccount(customerId, AccountType.CHECKING);
+    }
+
+    //Let's open savings account according to Us-6
+    public BankAccount openSavingsAccount(long customerId){
+        return openAccount(customerId, AccountType.SAVINGS);
+    }
+
+    //Here is the account creation logic
+    private BankAccount openAccount(long customerId, AccountType type){
+        if(customerId <=0){
+            throw new ValidationException("Invalid customer Id.");
+        }
+
+        BankAccount account = new BankAccount(0L, customerId, generateAccountNumber(), type, new BigDecimal("0.00"), AccountStatus.ACTIVE, Instant.now());
+        return accountDao.create(account);
+    }
+
+    private String generateAccountNumber(){
+        StringBuilder number = new StringBuilder();
+        number.append(random.nextInt(9) + 1); //Generates a random number between 1 and 9
+        for(int i =0; i<9; i++){
+            number.append(random.nextInt(10)); //Generates a random number between 0 and 9 -- combining a/c no looks like 4627382018
+        }
+        return number.toString();
     }
 }
