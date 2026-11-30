@@ -19,5 +19,6 @@ public interface TransactionDao {
     List<Transaction> findByFilter(TransactionFilter filter);
     void deposit(long customerId, long accountId, BigDecimal amount);
     void withdraw(long customerId, long accountId, BigDecimal amount);
+    void transfer(long customerId, long sourceAccountId, long destinationAccountId, BigDecimal amount);
 
 }
