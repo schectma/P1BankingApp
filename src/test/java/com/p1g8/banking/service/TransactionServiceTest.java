@@ -43,6 +43,8 @@ class TransactionServiceTest {
         );
     }
 
+    // US-10: Deposit money
+
     @Test
     void shouldDepositSuccessfully() {
 
@@ -165,7 +167,159 @@ class TransactionServiceTest {
         assertFalse(transactionDao.depositCalled);
     }
 
+    // US-11: Withdraw money
+
+    @Test
+    void shouldWithdrawSuccessfully() {
+
+        transactionService.withdraw(
+                10L, 1L, new BigDecimal("100.00"));
+
+        assertEquals(new BigDecimal("400.00"),
+                account.balance());
+
+        assertTrue(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldWithdrawEntireBalance() {
+
+        transactionService.withdraw(
+                10L, 1L, new BigDecimal("500.00"));
+
+        assertEquals(new BigDecimal("0.00"),
+                account.balance());
+
+        assertTrue(transactionDao.withdrawCalled);
+    }
+
+    // US-12: Prevent overdrafts
+
+    @Test
+    void shouldRejectInsufficientBalance() {
+
+        assertThrows(ValidationException.class,
+                () -> transactionService.withdraw(
+                        10L, 1L, new BigDecimal("600.00")));
+
+        assertEquals(new BigDecimal("500.00"),
+                account.balance());
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectNullWithdrawalAmount() {
+
+        assertThrows(ValidationException.class,
+                () -> transactionService.withdraw(
+                        10L, 1L, null));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectZeroWithdrawalAmount() {
+
+        assertThrows(ValidationException.class,
+                () -> transactionService.withdraw(
+                        10L, 1L, BigDecimal.ZERO));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectNegativeWithdrawalAmount() {
+
+        assertThrows(ValidationException.class,
+                () -> transactionService.withdraw(
+                        10L, 1L, new BigDecimal("-100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectWithdrawalWithInvalidCustomerId() {
+
+        assertThrows(ValidationException.class,
+                () -> transactionService.withdraw(
+                        0L, 1L, new BigDecimal("100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectWithdrawalWithInvalidAccountId() {
+
+        assertThrows(ValidationException.class,
+                () -> transactionService.withdraw(
+                        10L, 0L, new BigDecimal("100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectWithdrawalFromNonexistentAccount() {
+
+        assertThrows(AccountNotFoundException.class,
+                () -> transactionService.withdraw(
+                        10L, 999L, new BigDecimal("100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectUnauthorizedWithdrawal() {
+
+        assertThrows(UnauthorizedAccessException.class,
+                () -> transactionService.withdraw(
+                        20L, 1L, new BigDecimal("100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectWithdrawalFromFrozenAccount() {
+
+        account = new BankAccount(
+                1L,
+                10L,
+                "1234567890",
+                AccountType.CHECKING,
+                new BigDecimal("500.00"),
+                AccountStatus.FROZEN,
+                Instant.now()
+        );
+
+        assertThrows(InvalidAccountStatusException.class,
+                () -> transactionService.withdraw(
+                        10L, 1L, new BigDecimal("100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
+    @Test
+    void shouldRejectWithdrawalFromClosedAccount() {
+
+        account = new BankAccount(
+                1L,
+                10L,
+                "1234567890",
+                AccountType.CHECKING,
+                BigDecimal.ZERO,
+                AccountStatus.CLOSED,
+                Instant.now()
+        );
+
+        assertThrows(InvalidAccountStatusException.class,
+                () -> transactionService.withdraw(
+                        10L, 1L, new BigDecimal("100.00")));
+
+        assertFalse(transactionDao.withdrawCalled);
+    }
+
     // Fake AccountDao
+
     private class FakeAccountDao implements AccountDao {
 
         @Override
@@ -214,9 +368,11 @@ class TransactionServiceTest {
     }
 
     // Fake TransactionDao
+
     private class FakeTransactionDao implements TransactionDao {
 
         private boolean depositCalled = false;
+        private boolean withdrawCalled = false;
 
         @Override
         public void deposit(long customerId,
@@ -231,6 +387,24 @@ class TransactionServiceTest {
                     account.accountNumber(),
                     account.type(),
                     account.balance().add(amount),
+                    account.status(),
+                    account.createdAt()
+            );
+        }
+
+        @Override
+        public void withdraw(long customerId,
+                             long accountId,
+                             BigDecimal amount) {
+
+            withdrawCalled = true;
+
+            account = new BankAccount(
+                    account.accountId(),
+                    account.customerId(),
+                    account.accountNumber(),
+                    account.type(),
+                    account.balance().subtract(amount),
                     account.status(),
                     account.createdAt()
             );
