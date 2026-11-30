@@ -12,9 +12,9 @@ public class PostgresConnectionProvider implements ConnectionProvider {
     private final String password;
 
     public PostgresConnectionProvider(Properties properties) {
-        this.url = properties.getProperty("db.url");
-        this.username = properties.getProperty("db.username");
-        this.password = properties.getProperty("db.password");
+        this.url = PropertiesLoader.requireProperty(properties, "db.url");
+        this.username = PropertiesLoader.requireProperty(properties, "db.username");
+        this.password = PropertiesLoader.requireProperty(properties, "db.password");
     }
 
     @Override
