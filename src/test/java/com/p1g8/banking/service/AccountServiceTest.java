@@ -97,6 +97,13 @@ class AccountServiceTest {
                 () -> accountService.getBalance(200L, 1L));
     }
 
+@Test
+void shouldRejectNullCustomerId() {
+    assertThrows(
+            ValidationException.class,
+            () -> accountService.getCustomerAccounts(null));
+}
+
     // Fake DAO for database-independent unit testing
     private class FakeAccountDao implements AccountDao {
 
