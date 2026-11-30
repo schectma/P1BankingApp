@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
@@ -17,6 +18,9 @@ import org.bson.Document;
 
 public class MongoConnectionTest {
     @Test
+    @EnabledIfSystemProperty(
+        named = "mongo.integration",
+        matches = "true")
     void canConnectToAtlas() throws IOException {
 
         Properties properties = new Properties();
