@@ -2,6 +2,7 @@ package com.p1g8.banking.ui;
 
 import com.p1g8.banking.dao.CustomerDao;
 import com.p1g8.banking.model.Customer;
+import com.p1g8.banking.service.CustomerProfileService;
 import com.p1g8.banking.service.CustomerRegistrationService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 
@@ -26,7 +27,7 @@ class MainMenuTest {
     private FakeCustomerDao customerDao;
     private CustomerRegistrationService registrationService;
     private CustomerAuthenticationService authenticationService;
-
+    private CustomerProfileService profileService;
     @BeforeEach
     void setUp() {
 
@@ -41,6 +42,8 @@ class MainMenuTest {
 
         authenticationService =
                 new CustomerAuthenticationService(customerDao);
+
+        profileService = new CustomerProfileService(customerDao);
     }
 
     @AfterEach
@@ -59,7 +62,8 @@ class MainMenuTest {
             MainMenu mainMenu = new MainMenu(
                     scanner,
                     registrationService,
-                    authenticationService
+                    authenticationService,
+                    profileService
             );
 
             mainMenu.show();

@@ -5,6 +5,7 @@ import com.p1g8.banking.model.Customer;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerRegistrationService;
 import java.util.Scanner;
+import com.p1g8.banking.service.CustomerProfileService;
 
 public class MainMenu {
     private final Scanner scanner;
@@ -12,11 +13,14 @@ public class MainMenu {
     private final CustomerAuthenticationService authenticationService;
     private final CustomerMenu customerMenu;
 
-    public MainMenu(Scanner scanner, CustomerRegistrationService registrationService, CustomerAuthenticationService authenticationService) {
+
+    public MainMenu(Scanner scanner, CustomerRegistrationService registrationService,
+                    CustomerAuthenticationService authenticationService,
+                    CustomerProfileService profileService){
         this.scanner = scanner;
         this.registrationService = registrationService;
         this.authenticationService = authenticationService;
-        this.customerMenu = new CustomerMenu(scanner);
+        this.customerMenu = new CustomerMenu(scanner, profileService);
     }
     public void show(){
         while (true){
