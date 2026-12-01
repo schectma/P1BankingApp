@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -113,6 +114,17 @@ class CustomerRegistrationServiceTest {
         @Override
         public Optional<Customer> findByUsername(String username) {
             return Optional.ofNullable(saved.get(username));
+        }
+
+        @Override
+        public List<Customer> searchByName(String name) {
+            String query = name.toLowerCase(java.util.Locale.ROOT);
+            return saved.values().stream()
+                    .filter(customer -> (customer.getFirstName() + " "
+                            + customer.getLastName())
+                            .toLowerCase(java.util.Locale.ROOT)
+                            .contains(query))
+                    .toList();
         }
 
         @Override
