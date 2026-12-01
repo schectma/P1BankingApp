@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
@@ -123,6 +124,22 @@ public class JdbcCustomerDaoTest {
                 "definitely_not_a_real_user");
 
         assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void searchByNameFindsCustomerByFirstNameAndFullName() {
+        Customer created = dao.create(customer);
+
+        List<Customer> firstNameMatches = dao.searchByName("FIR");
+        List<Customer> fullNameMatches = dao.searchByName("firtus lastem");
+        List<Customer> wildcardMatches = dao.searchByName("FIR%");
+
+        assertTrue(firstNameMatches.stream()
+                .anyMatch(found -> found.getCustomerId() == created.getCustomerId()));
+        assertTrue(fullNameMatches.stream()
+                .anyMatch(found -> found.getCustomerId() == created.getCustomerId()));
+        assertTrue(wildcardMatches.stream()
+                .noneMatch(found -> found.getCustomerId() == created.getCustomerId()));
     }
 
     /* updateUsername() */

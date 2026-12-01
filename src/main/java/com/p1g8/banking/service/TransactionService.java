@@ -2,10 +2,8 @@ package com.p1g8.banking.service;
 
 import com.p1g8.banking.dao.AccountDao;
 import com.p1g8.banking.dao.TransactionDao;
-import com.p1g8.banking.exception.AccountNotFoundException;
-import com.p1g8.banking.exception.InvalidAccountStatusException;
-import com.p1g8.banking.exception.UnauthorizedAccessException;
-import com.p1g8.banking.exception.ValidationException;
+import com.p1g8.banking.dao.TransferDao;
+import com.p1g8.banking.exception.*;
 import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.BankAccount;
 
@@ -56,6 +54,9 @@ public class TransactionService {
         if(account.customerId() != customerId){
             throw new UnauthorizedAccessException("You do not own this account.");
         }
+        if(account.status() == AccountStatus.FROZEN){
+            throw new InvalidAccountStatusException("This account is frozen. Please contact the bank.");
+        }
         if(account.status() != AccountStatus.ACTIVE){
             throw new InvalidAccountStatusException("Account is not active");
         }
@@ -63,5 +64,34 @@ public class TransactionService {
             throw new ValidationException("Insufficient balance");
         }
         transactionDao.withdraw(customerId, accountId, amount);
+    }
+
+    //Transfer Money according to US-13, 14, and 15
+    public void transfer(long customerId, long sourceAccountId, long destinationAccountId, BigDecimal amount){
+        if(customerId <= 0 || sourceAccountId <= 0 || destinationAccountId <= 0){
+            throw new ValidationException("Invalid customer or account Id");
+        }
+        if(sourceAccountId == destinationAccountId){
+            throw new ValidationException("Cannot transfer to the same account");
+        }
+        if(amount == null || amount.compareTo(BigDecimal.ZERO) <=0){
+            throw new ValidationException("Transfer amount must be positive.");
+        }
+        BankAccount sourceAccount = accountDao.findById(sourceAccountId).orElseThrow(() -> new AccountNotFoundException("Source account not found"));
+        BankAccount destinationAccount = accountDao.findById(destinationAccountId).orElseThrow(() -> new AccountNotFoundException("Destination account not found"));
+
+        if(sourceAccount.customerId() != customerId){
+            throw new UnauthorizedAccessException("You do not own this account");
+        }
+        if(sourceAccount.status() != AccountStatus.ACTIVE){
+            throw new InvalidAccountStatusException("Source account is not active.");
+        }
+        if(destinationAccount.status() != AccountStatus.ACTIVE){
+            throw new InvalidAccountStatusException("Destination account is not active");
+        }
+        if(sourceAccount.balance().compareTo(amount) < 0){
+            throw new InsufficientFundsException("Insufficient balance.");
+        }
+        transactionDao.transfer(customerId, sourceAccountId, destinationAccountId, amount);
     }
 }
