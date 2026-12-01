@@ -91,6 +91,15 @@ public class AccountNoteService {
         return newestFirst(noteDao.findByFilter(filter));
     }
 
+    //Search by one or more tags on one account (accountId set) or all accounts (null), according to US-34
+    public List<AccountNote> searchByTags(long employeeId, Long accountId, List<String> tags, boolean matchAll) {
+        List<String> normalized = TagNormalizer.normalizeAll(tags);
+        if (normalized.isEmpty()) {
+            throw new ValidationException("At least one tag is required");
+        }
+        return searchNotes(employeeId, new NoteFilter(accountId, null, normalized, matchAll, null, null));
+    }
+
     private List<AccountNote> newestFirst(List<AccountNote> found) {
         List<AccountNote> notes = new ArrayList<>(found);
         notes.sort(Comparator.comparing(AccountNote::getCreatedAt).reversed());

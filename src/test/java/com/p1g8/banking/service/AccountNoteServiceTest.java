@@ -188,4 +188,22 @@ class AccountNoteServiceTest {
         assertThrows(UnauthorizedAccessException.class, () -> service.searchNotes(6L, filter));
         verify(noteDao, never()).findByFilter(any());
     }
+
+    @Test
+    void searchByTagsNormalizesTagsAndSearchesAllAccounts() {
+        AccountNote note = new AccountNote(10L, 5L, "n", List.of("fraud-review"), null, Instant.now());
+        when(noteDao.findByFilter(any(NoteFilter.class))).thenReturn(List.of(note));
+
+        assertEquals(List.of(note), service.searchByTags(5L, null, List.of("Fraud Review"), false));
+
+        org.mockito.ArgumentCaptor<NoteFilter> captor = org.mockito.ArgumentCaptor.forClass(NoteFilter.class);
+        verify(noteDao).findByFilter(captor.capture());
+        assertEquals(List.of("fraud-review"), captor.getValue().getTags());
+        assertNull(captor.getValue().getAccountId());
+    }
+
+    @Test
+    void searchByTagsRejectsEmptyTags() {
+        assertThrows(ValidationException.class, () -> service.searchByTags(5L, 10L, List.of(" "), true));
+    }
 }
