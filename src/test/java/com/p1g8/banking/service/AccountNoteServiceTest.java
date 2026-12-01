@@ -29,6 +29,7 @@ import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
+import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Employee;
 import com.p1g8.banking.model.NoteFilter;
@@ -41,6 +42,7 @@ class AccountNoteServiceTest {
     private AccountNoteDao noteDao;
     private EmployeeDao employeeDao;
     private TransactionDao transactionDao;
+    private ActivityLogService activityLog;
     private AccountNoteService service;
 
     @BeforeEach
@@ -49,12 +51,20 @@ class AccountNoteServiceTest {
         noteDao = mock(AccountNoteDao.class);
         employeeDao = mock(EmployeeDao.class);
         transactionDao = mock(TransactionDao.class);
-        service = new AccountNoteService(accountDao, noteDao, employeeDao, transactionDao);
+        activityLog = mock(ActivityLogService.class);
+        service = new AccountNoteService(accountDao, noteDao, employeeDao, transactionDao, activityLog);
 
         when(employeeDao.findById(5L)).thenReturn(Optional.of(new Employee(5L, "Ann", "Lee", "alee", "hash", Instant.now())));
         when(accountDao.findById(10L)).thenReturn(Optional.of(new BankAccount(10L, 1L, "1234567890", AccountType.CHECKING,
                 BigDecimal.TEN, AccountStatus.ACTIVE, Instant.now())));
         when(noteDao.create(any(AccountNote.class))).thenAnswer(i -> i.getArgument(0));
+    }
+
+    @Test
+    void shouldLogNoteCreation() {
+        service.addNote(5L, 10L, "Looks fine", "general");
+
+        verify(activityLog).record(5L, 10L, ActionType.NOTE, "Note added with tags [general]");
     }
 
     @Test

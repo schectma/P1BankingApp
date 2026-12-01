@@ -8,6 +8,7 @@ import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.NoteFilter;
 import com.p1g8.banking.model.Transaction;
 
@@ -32,9 +33,11 @@ public class AccountNoteService {
     private final AccountNoteDao noteDao;
     private final EmployeeDao employeeDao;
     private final TransactionDao transactionDao;
+    private final ActivityLogService activityLog;
 
     public AccountNoteService(AccountDao accountDao, AccountNoteDao noteDao, EmployeeDao employeeDao,
-                              TransactionDao transactionDao) {
+                              TransactionDao transactionDao, ActivityLogService activityLog) {
+        this.activityLog = activityLog;
         this.transactionDao = transactionDao;
         this.accountDao = accountDao;
         this.noteDao = noteDao;
@@ -82,8 +85,10 @@ public class AccountNoteService {
         accountDao.findById(accountId)
                 .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
-        return noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
+        AccountNote note = noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
                 tags, transactionId, Instant.now()));
+        activityLog.record(employeeId, accountId, ActionType.NOTE, "Note added with tags " + tags);
+        return note;
     }
 
     //View all notes on an account, newest first, according to US-30

@@ -10,6 +10,7 @@ import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
+import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.BankAccount;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,7 @@ class WireTransferServiceTest {
     private AccountDao accountDao;
     private TransferDao transferDao;
     private AccountNoteDao noteDao;
+    private ActivityLogService activityLog;
     private WireTransferService service;
 
     @BeforeEach
@@ -42,7 +44,8 @@ class WireTransferServiceTest {
         accountDao = mock(AccountDao.class);
         transferDao = mock(TransferDao.class);
         noteDao = mock(AccountNoteDao.class);
-        service = new WireTransferService(accountDao, transferDao, noteDao);
+        activityLog = mock(ActivityLogService.class);
+        service = new WireTransferService(accountDao, transferDao, noteDao, activityLog);
         givenAccount(1L, "500.00", AccountStatus.ACTIVE);
         givenAccount(2L, "50.00", AccountStatus.ACTIVE);
     }
@@ -51,6 +54,25 @@ class WireTransferServiceTest {
         when(accountDao.findById(id)).thenReturn(Optional.of(new BankAccount(
                 id, 10L + id, "000000000" + id, AccountType.CHECKING,
                 new BigDecimal(balance), status, Instant.now())));
+    }
+
+    @Test
+    void shouldLogWireTransferOnBothAccounts() {
+        service.wireTransfer(99L, 1L, 2L, new BigDecimal("100.00"), "Customer request");
+
+        verify(activityLog).record(99L, 1L, ActionType.TRANSFER, "Wire transfer of 100.00 to account 2");
+        verify(activityLog).record(99L, 2L, ActionType.TRANSFER, "Wire transfer of 100.00 from account 1");
+    }
+
+    @Test
+    void shouldReportLogFailureAfterCompletedTransfer() {
+        org.mockito.Mockito.doThrow(new DataAccessException("log down", null))
+                .when(activityLog).record(anyLong(), anyLong(), any(), any());
+
+        assertThrows(DataAccessException.class,
+                () -> service.wireTransfer(99L, 1L, 2L, new BigDecimal("100.00"), "Customer request"));
+
+        verify(transferDao).transfer(1L, 2L, new BigDecimal("100.00"));
     }
 
     @Test
