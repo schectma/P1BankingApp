@@ -13,6 +13,18 @@ public class TransactionFilter {
             TransactionType type,
             Instant from,
             Instant toExclusive) {
+        if (accountId <= 0) {
+            throw new IllegalArgumentException("accountId must be positive");
+        }
+        if ((from == null) != (toExclusive == null)) {
+            throw new IllegalArgumentException(
+                    "Both date bounds must be provided");
+        }
+        if (from != null && !from.isBefore(toExclusive)) {
+            throw new IllegalArgumentException(
+                    "from must be before toExclusive");
+        }
+
         this.accountId = accountId;
         this.type = type;
         this.from = from;
