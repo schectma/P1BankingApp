@@ -61,4 +61,41 @@ class TransactionHistoryServiceTest {
 
         verifyNoInteractions(transactionDao);
     }
+
+    @Test
+    void filtersTransactionsByTypeWithoutDateBounds() {
+        transactionHistoryService.filterTransactionHistory(
+                10L, 20L, TransactionType.DEPOSIT, null, null);
+
+        verify(accountService).getCustomerAccount(10L, 20L);
+        verify(transactionDao).findByFilter(argThat(filter ->
+                filter.getAccountId() == 20L
+                        && filter.getType() == TransactionType.DEPOSIT
+                        && filter.getFrom() == null
+                        && filter.getToExclusive() == null));
+    }
+
+    @Test
+    void filtersTransactionsByDateWithoutType() {
+        Instant from = Instant.parse("2026-01-01T00:00:00Z");
+        Instant toExclusive = Instant.parse("2026-02-01T00:00:00Z");
+
+        transactionHistoryService.filterTransactionHistory(
+                10L, 20L, null, from, toExclusive);
+
+        verify(transactionDao).findByFilter(argThat(filter ->
+                filter.getType() == null
+                        && filter.getFrom().equals(from)
+                        && filter.getToExclusive().equals(toExclusive)));
+    }
+
+    @Test
+    void rejectsIncompleteDateBounds() {
+        assertThrows(IllegalArgumentException.class,
+                () -> transactionHistoryService.filterTransactionHistory(
+                        10L, 20L, null,
+                        Instant.parse("2026-01-01T00:00:00Z"), null));
+
+        verifyNoInteractions(transactionDao);
+    }
 }

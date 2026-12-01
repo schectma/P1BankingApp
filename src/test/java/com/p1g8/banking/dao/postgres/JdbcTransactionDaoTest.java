@@ -396,4 +396,37 @@ class JdbcTransactionDaoTest {
         assertNotNull(found);
         assertTrue(found.isEmpty());
     }
+
+    @Test
+    void findByFilterSupportsTypeWithoutDateRange() {
+        createTransaction(TransactionType.DEPOSIT);
+        createTransaction(TransactionType.WITHDRAWAL);
+        TransactionFilter filter = new TransactionFilter(
+                account.accountId(),
+                TransactionType.DEPOSIT,
+                null,
+                null
+        );
+
+        List<Transaction> found = dao.findByFilter(filter);
+
+        assertEquals(1, found.size());
+        assertEquals(TransactionType.DEPOSIT, found.get(0).getType());
+    }
+
+    @Test
+    void findByFilterSupportsDateRangeWithoutType() {
+        Transaction created = createTransaction(TransactionType.DEPOSIT);
+        TransactionFilter filter = new TransactionFilter(
+                account.accountId(),
+                null,
+                created.getCreatedAt().minusSeconds(60),
+                created.getCreatedAt().plusSeconds(60)
+        );
+
+        List<Transaction> found = dao.findByFilter(filter);
+
+        assertTrue(found.stream().anyMatch(transaction ->
+                transaction.getTransactionId() == created.getTransactionId()));
+    }
 }
