@@ -77,6 +77,17 @@ class AccountNoteServiceTest {
     }
 
     @Test
+    void addNoteNormalizesTag() {
+        assertEquals(List.of("customer-contact"),
+                service.addNote(5L, 10L, "text", "  Customer_Contact ").getTags());
+    }
+
+    @Test
+    void addNoteWithBlankTagDefaultsToGeneral() {
+        assertEquals(List.of("general"), service.addNote(5L, 10L, "text", "  ").getTags());
+    }
+
+    @Test
     void addNoteRejectsBlankText() {
         assertThrows(ValidationException.class, () -> service.addNote(5L, 10L, "  "));
         verify(noteDao, never()).create(any());
