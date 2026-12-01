@@ -1,6 +1,7 @@
 package com.p1g8.banking.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -242,5 +243,26 @@ class AccountNoteServiceTest {
     @Test
     void openFlagsRejectNonEmployee() {
         assertThrows(UnauthorizedAccessException.class, () -> service.getAccountsWithOpenSuspiciousFlags(6L));
+    }
+
+    //US-38: notes are append-only; corrections are new notes
+    @Test
+    void noteStoreAndServiceOfferNoEditOrDelete() {
+        for (Class<?> type : List.of(AccountNoteDao.class, AccountNoteService.class)) {
+            for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+                String name = method.getName().toLowerCase();
+                assertFalse(name.startsWith("update") || name.startsWith("delete")
+                        || name.startsWith("edit") || name.startsWith("remove"),
+                        type.getSimpleName() + " must not expose " + method.getName());
+            }
+        }
+    }
+
+    @Test
+    void correctionIsStoredAsNewNote() {
+        service.addNote(5L, 10L, "wrong amount noted");
+        service.addNote(5L, 10L, "Correction: amount was 50");
+
+        verify(noteDao, org.mockito.Mockito.times(2)).create(any(AccountNote.class));
     }
 }
