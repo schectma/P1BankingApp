@@ -1,0 +1,70 @@
+package com.p1g8.banking.service;
+
+import com.p1g8.banking.dao.AccountDao;
+import com.p1g8.banking.dao.AccountNoteDao;
+import com.p1g8.banking.dao.TransferDao;
+import com.p1g8.banking.exception.AccountNotFoundException;
+import com.p1g8.banking.exception.DataAccessException;
+import com.p1g8.banking.exception.InvalidAccountStatusException;
+import com.p1g8.banking.exception.ValidationException;
+import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.AccountStatus;
+import com.p1g8.banking.model.BankAccount;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+public class WireTransferService {
+    private final AccountDao accountDao;
+    private final TransferDao transferDao;
+    private final AccountNoteDao noteDao;
+
+    public WireTransferService(AccountDao accountDao, TransferDao transferDao, AccountNoteDao noteDao) {
+        this.accountDao = accountDao;
+        this.transferDao = transferDao;
+        this.noteDao = noteDao;
+    }
+
+    //Employee wire transfer on a customer's behalf with a required note, according to US 22 and US 23
+    public void wireTransfer(long employeeId, long sourceAccountId, long destinationAccountId, BigDecimal amount, String note) {
+        if (employeeId <= 0 || sourceAccountId <= 0 || destinationAccountId <= 0) {
+            throw new ValidationException("Invalid employee or account ID");
+        }
+        if (sourceAccountId == destinationAccountId) {
+            throw new ValidationException("Source and destination accounts must differ");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ValidationException("Transfer amount must be positive");
+        }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException("Amount cannot exceed two decimal places");
+        }
+        if (note == null || note.isBlank()) {
+            throw new ValidationException("A note is required for a wire transfer");
+        }
+        BankAccount source = findAccount(sourceAccountId);
+        BankAccount destination = findAccount(destinationAccountId);
+
+        if (source.status() != AccountStatus.ACTIVE || destination.status() != AccountStatus.ACTIVE) {
+            throw new InvalidAccountStatusException("Both accounts must be active");
+        }
+        if (source.balance().compareTo(amount) < 0) {
+            throw new ValidationException("Insufficient balance");
+        }
+        transferDao.transfer(sourceAccountId, destinationAccountId, amount);
+
+        // US-46: a note failure must not undo the completed transfer, but must be reported
+        try {
+            noteDao.create(new AccountNote(sourceAccountId, employeeId, note.trim(),
+                    List.of("wire-transfer"), null, Instant.now()));
+        } catch (RuntimeException e) {
+            throw new DataAccessException("Transfer completed but the note could not be saved", e);
+        }
+    }
+
+    private BankAccount findAccount(long accountId) {
+        return accountDao.findById(accountId)
+                .orElseThrow(() -> new AccountNotFoundException("Account not found: " + accountId));
+    }
+}
