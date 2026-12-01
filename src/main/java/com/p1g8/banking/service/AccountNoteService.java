@@ -5,6 +5,7 @@ import com.p1g8.banking.dao.AccountNoteDao;
 import com.p1g8.banking.dao.EmployeeDao;
 import com.p1g8.banking.dao.TransactionDao;
 import com.p1g8.banking.exception.AccountNotFoundException;
+import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
@@ -85,8 +86,13 @@ public class AccountNoteService {
         accountDao.findById(accountId)
                 .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
-        AccountNote note = noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
-                tags, transactionId, Instant.now()));
+        AccountNote note;
+        try {
+            note = noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
+                    tags, transactionId, Instant.now()));
+        } catch (RuntimeException e) {
+            throw new DataAccessException("The note could not be saved", e);
+        }
         activityLog.record(employeeId, accountId, ActionType.NOTE, "Note added with tags " + tags);
         return note;
     }
