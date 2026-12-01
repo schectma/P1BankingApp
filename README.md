@@ -111,3 +111,10 @@ Load the settings with `PropertiesLoader.load()` and pass them to
 for application services. Close the factory when the application exits; it
 closes the MongoDB client. PostgreSQL connections are opened and closed by
 individual DAO operations.
+
+## MongoDB Tests
+
+The Mongo DAO tests use mocked driver objects and do not require a running
+MongoDB instance. To run the live Atlas connection smoke test, provide valid
+MongoDB settings and run
+`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.

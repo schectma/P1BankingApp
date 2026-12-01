@@ -9,6 +9,7 @@ import java.util.Optional;
 import com.p1g8.banking.config.ConnectionProvider;
 import com.p1g8.banking.dao.CustomerDao;
 import com.p1g8.banking.exception.DataAccessException;
+import com.p1g8.banking.exception.DuplicateDataException;
 import com.p1g8.banking.model.Customer;
 
 public class JdbcCustomerDao implements CustomerDao {
@@ -38,9 +39,9 @@ public class JdbcCustomerDao implements CustomerDao {
 
             try (ResultSet rs = stmt.executeQuery()) {
                 if (!rs.next()) {
-                    throw new IllegalStateException(
-                        "INSERT succeeded but no generated id was returned"
-                    );
+                    throw new DataAccessException(
+                            "Failed to create customer: no generated ID was returned",
+                            null);
                 }
                 return new Customer(
                         rs.getLong("id"),
@@ -51,9 +52,10 @@ public class JdbcCustomerDao implements CustomerDao {
                 );
             }
         } catch (SQLException e) {
-            throw new IllegalStateException(
-                "INSERT succeeded but no generated id was returned"
-            );
+            if ("23505".equals(e.getSQLState())) {
+                throw new DuplicateDataException("Username is already registered", e);
+            }
+            throw new DataAccessException("Failed to create customer", e);
         }
     }
 
