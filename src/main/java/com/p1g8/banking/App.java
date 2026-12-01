@@ -4,7 +4,9 @@ import java.util.Properties;
 
 import com.p1g8.banking.config.DaoFactory;
 import com.p1g8.banking.config.PropertiesLoader;
+import com.p1g8.banking.service.AccountFreezeService;
 import com.p1g8.banking.service.AccountService;
+import com.p1g8.banking.service.ActivityLogService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerProfileService;
 import com.p1g8.banking.service.CustomerRegistrationService;
@@ -12,6 +14,7 @@ import com.p1g8.banking.service.EmployeeAuthenticationService;
 import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.TransactionHistoryService;
 import com.p1g8.banking.service.TransactionService;
+import com.p1g8.banking.service.WireTransferService;
 import com.p1g8.banking.ui.ConsoleIO;
 import com.p1g8.banking.ui.CustomerConsole;
 import com.p1g8.banking.ui.EmployeeConsole;
@@ -34,6 +37,9 @@ public class App {
                     new TransactionService(daoFactory.getAccountDao(), daoFactory.getTransactionDao()),
                     new TransactionHistoryService(accountService, daoFactory.getTransactionDao()));
 
+            ActivityLogService activityLogService =
+                    new ActivityLogService(daoFactory.getLogDao(), daoFactory.getAccountDao());
+
             EmployeeConsole employeeConsole = new EmployeeConsole(
                     io,
                     new EmployeeAuthenticationService(daoFactory.getEmployeeDao()),
@@ -41,7 +47,16 @@ public class App {
                             daoFactory.getEmployeeDao(),
                             daoFactory.getCustomerDao(),
                             daoFactory.getAccountDao(),
-                            daoFactory.getTransactionDao()));
+                            daoFactory.getTransactionDao()),
+                    new WireTransferService(
+                            daoFactory.getAccountDao(),
+                            daoFactory.getTransferDao(),
+                            daoFactory.getAccountNoteDao(),
+                            activityLogService),
+                    new AccountFreezeService(
+                            daoFactory.getAccountDao(),
+                            daoFactory.getAccountNoteDao(),
+                            activityLogService));
 
             runMainMenu(io, customerConsole, employeeConsole);
         }
