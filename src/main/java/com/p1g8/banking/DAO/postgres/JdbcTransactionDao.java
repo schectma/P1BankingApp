@@ -218,6 +218,59 @@ public class JdbcTransactionDao implements TransactionDao {
         }
     }
 
+    // Withdraw money from the account
+    @Override
+    public void withdraw(long customerId, long accountId, BigDecimal amount) {
+        String updateSql = """
+                UPDATE bank_accounts
+                SET balance = balance - ?
+                WHERE id = ? AND customer_id = ? AND status = 'ACTIVE'
+                  AND balance >= ?
+                RETURNING balance
+                """;
+        String insertSql = """
+                INSERT INTO transactions(
+                account_id,
+                transaction_type,
+                amount,
+                resulting_balance)
+                VALUES (?, ?, ?, ?)
+                """;
+        try (Connection conn = connectionProvider.getConnection()) {
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement updatePs = conn.prepareStatement(updateSql);
+                 PreparedStatement insertPs = conn.prepareStatement(insertSql)) {
+
+                updatePs.setBigDecimal(1, amount);
+                updatePs.setLong(2, accountId);
+                updatePs.setLong(3, customerId);
+                updatePs.setBigDecimal(4, amount);
+
+                BigDecimal newBalance;
+                try (ResultSet rs = updatePs.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new ValidationException(
+                                "Unable to withdraw from this account.");
+                    }
+                    newBalance = rs.getBigDecimal("balance");
+                }
+
+                insertPs.setLong(1, accountId);
+                insertPs.setString(2, TransactionType.WITHDRAWAL.name());
+                insertPs.setBigDecimal(3, amount);
+                insertPs.setBigDecimal(4, newBalance);
+                insertPs.executeUpdate();
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Error while withdrawing money", e);
+        }
+    }
+
     //Helper Method: Map Resultset to transaction object
     private Transaction mapRow(ResultSet rs) throws SQLException{
         return new Transaction(rs.getLong("id"),

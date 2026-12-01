@@ -330,7 +330,7 @@ void shouldRejectNullCustomerId() {
 
         @Override
         public boolean closeAccount(
-                long accountId, long customerId) {
+                long customerId, long accountId) {
 
             if (failClosure
                     || accountId != account.accountId()
