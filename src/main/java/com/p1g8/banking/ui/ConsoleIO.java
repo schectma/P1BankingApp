@@ -3,6 +3,9 @@ package com.p1g8.banking.ui;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
 /**
@@ -66,6 +69,18 @@ public class ConsoleIO {
                 return new BigDecimal(value);
             } catch (NumberFormatException e) {
                 print("Please enter a valid amount, e.g. 25.00");
+            }
+        }
+    }
+
+    /** Reads a calendar date like 2026-01-31 and returns the start of that day, UTC. */
+    public Instant readDate(String prompt) {
+        while (true) {
+            String value = readLine(prompt + " (yyyy-MM-dd): ");
+            try {
+                return LocalDate.parse(value).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+            } catch (DateTimeParseException e) {
+                print("Please enter a date like 2026-01-31.");
             }
         }
     }
