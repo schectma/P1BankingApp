@@ -88,6 +88,19 @@ class AccountNoteServiceTest {
     }
 
     @Test
+    void addNoteStoresMultipleNormalizedTagsWithoutDuplicates() {
+        AccountNote note = service.addNote(5L, 10L, "text",
+                List.of("Wire Transfer", "customer-request", "wire-transfer", " "));
+
+        assertEquals(List.of("wire-transfer", "customer-request"), note.getTags());
+    }
+
+    @Test
+    void addNoteWithNoTagsDefaultsToGeneral() {
+        assertEquals(List.of("general"), service.addNote(5L, 10L, "text", List.of()).getTags());
+    }
+
+    @Test
     void addNoteRejectsBlankText() {
         assertThrows(ValidationException.class, () -> service.addNote(5L, 10L, "  "));
         verify(noteDao, never()).create(any());

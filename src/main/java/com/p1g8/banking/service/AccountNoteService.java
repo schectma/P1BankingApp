@@ -13,6 +13,7 @@ import com.p1g8.banking.model.Transaction;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -40,8 +41,14 @@ public class AccountNoteService {
 
     //Add a note categorized by a tag, according to US-28
     public AccountNote addNote(long employeeId, long accountId, String text, String tag) {
-        String normalized = TagNormalizer.normalize(tag);
-        return createNote(employeeId, accountId, text, normalized == null ? DEFAULT_TAG : normalized, null);
+        return addNote(employeeId, accountId, text, Collections.singletonList(tag));
+    }
+
+    //Add a note with several tags so it appears under each of them, according to US-32
+    public AccountNote addNote(long employeeId, long accountId, String text, List<String> tags) {
+        List<String> normalized = TagNormalizer.normalizeAll(tags);
+        return createNote(employeeId, accountId, text,
+                normalized.isEmpty() ? List.of(DEFAULT_TAG) : normalized, null);
     }
 
     //Flag suspicious activity, optionally linked to a transaction, according to US-29
@@ -53,10 +60,10 @@ public class AccountNoteService {
                 throw new ValidationException("Transaction does not belong to this account");
             }
         }
-        return createNote(employeeId, accountId, text, SUSPICIOUS_TAG, transactionId);
+        return createNote(employeeId, accountId, text, List.of(SUSPICIOUS_TAG), transactionId);
     }
 
-    private AccountNote createNote(long employeeId, long accountId, String text, String tag, Long transactionId) {
+    private AccountNote createNote(long employeeId, long accountId, String text, List<String> tags, Long transactionId) {
         if (employeeId <= 0 || accountId <= 0) {
             throw new ValidationException("Invalid employee or account ID");
         }
@@ -69,7 +76,7 @@ public class AccountNoteService {
                 .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
         return noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
-                List.of(tag), transactionId, Instant.now()));
+                tags, transactionId, Instant.now()));
     }
 
     //View all notes on an account, newest first, according to US-30
