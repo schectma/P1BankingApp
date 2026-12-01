@@ -7,6 +7,7 @@ import com.p1g8.banking.config.PropertiesLoader;
 import com.p1g8.banking.service.AccountService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerRegistrationService;
+import com.p1g8.banking.service.TransactionService;
 import com.p1g8.banking.ui.ConsoleIO;
 import com.p1g8.banking.ui.CustomerConsole;
 
@@ -21,7 +22,8 @@ public class App {
                     io,
                     new CustomerRegistrationService(daoFactory.getCustomerDao()),
                     new CustomerAuthenticationService(daoFactory.getCustomerDao()),
-                    new AccountService(daoFactory.getAccountDao()));
+                    new AccountService(daoFactory.getAccountDao()),
+                    new TransactionService(daoFactory.getAccountDao(), daoFactory.getTransactionDao()));
 
             runMainMenu(io, customerConsole);
         }
