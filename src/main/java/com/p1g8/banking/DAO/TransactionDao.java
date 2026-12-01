@@ -16,4 +16,5 @@ public interface TransactionDao {
     List<Transaction> findByAccountIdAndDateRange(long accountId, Instant start, Instant end);
     List<Transaction> findByAccountIdAndType(long accountId, TransactionType type);
     List<Transaction> findByFilter(TransactionFilter filter);
+    void deposit(long customerId, long accountId, java.math.BigDecimal amount);
 }

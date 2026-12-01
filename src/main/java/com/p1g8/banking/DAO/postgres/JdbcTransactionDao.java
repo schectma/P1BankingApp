@@ -197,7 +197,7 @@ public class JdbcTransactionDao implements TransactionDao {
 
                 BigDecimal newBalance;
                 try(ResultSet rs = updatePs.executeQuery()){
-                    if(rs.next()){
+                    if(!rs.next()){
                         throw new ValidationException("Unable to deposit into this account. ");
                     }
                     newBalance = rs.getBigDecimal("balance");
