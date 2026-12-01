@@ -1,6 +1,7 @@
 package com.p1g8.banking.ui;
 
 import com.p1g8.banking.exception.BankingException;
+import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Customer;
 import com.p1g8.banking.model.Transaction;
@@ -92,6 +93,11 @@ public class CustomerConsole {
         while (!loggedOut) {
             io.print("");
             io.print("-- My Accounts --");
+            for (BankAccount account : accountService.getCustomerAccounts(customer.getCustomerId())) {
+                if (account.status() == AccountStatus.FROZEN) {
+                    io.print("NOTICE: Account " + account.accountNumber() + " is frozen. Please contact the bank.");
+                }
+            }
             io.print("1) View my accounts");
             io.print("2) View account balance");
             io.print("3) Open a checking account");

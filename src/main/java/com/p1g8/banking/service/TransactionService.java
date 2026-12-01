@@ -34,6 +34,9 @@ public class TransactionService {
         if(account.customerId() != customerId){
             throw new UnauthorizedAccessException("You do not have access to this account.");
         }
+        if(account.status() == AccountStatus.FROZEN){
+            throw new InvalidAccountStatusException("This account is frozen. Please contact the bank.");
+        }
         if(account.status() != AccountStatus.ACTIVE){
             throw new InvalidAccountStatusException("Account is not currenly active");
         }
@@ -82,6 +85,9 @@ public class TransactionService {
 
         if(sourceAccount.customerId() != customerId){
             throw new UnauthorizedAccessException("You do not own this account");
+        }
+        if(sourceAccount.status() == AccountStatus.FROZEN || destinationAccount.status() == AccountStatus.FROZEN){
+            throw new InvalidAccountStatusException("This account is frozen. Please contact the bank.");
         }
         if(sourceAccount.status() != AccountStatus.ACTIVE){
             throw new InvalidAccountStatusException("Source account is not active.");
