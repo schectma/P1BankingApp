@@ -262,5 +262,10 @@ class TransactionServiceTest {
                 long accountId, TransactionType type) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public List<Transaction> findByFilter(TransactionFilter filter) {
+            throw new UnsupportedOperationException();
+        }
     }
 }
