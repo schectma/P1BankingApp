@@ -3,22 +3,28 @@ package com.p1g8.banking.service;
 import com.p1g8.banking.dao.AccountDao;
 import com.p1g8.banking.dao.AccountNoteDao;
 import com.p1g8.banking.dao.EmployeeDao;
+import com.p1g8.banking.dao.TransactionDao;
 import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.Transaction;
 
 import java.time.Instant;
 import java.util.List;
 
 public class AccountNoteService {
     static final String DEFAULT_TAG = "general";
+    static final String SUSPICIOUS_TAG = "suspicious-activity";
 
     private final AccountDao accountDao;
     private final AccountNoteDao noteDao;
     private final EmployeeDao employeeDao;
+    private final TransactionDao transactionDao;
 
-    public AccountNoteService(AccountDao accountDao, AccountNoteDao noteDao, EmployeeDao employeeDao) {
+    public AccountNoteService(AccountDao accountDao, AccountNoteDao noteDao, EmployeeDao employeeDao,
+                              TransactionDao transactionDao) {
+        this.transactionDao = transactionDao;
         this.accountDao = accountDao;
         this.noteDao = noteDao;
         this.employeeDao = employeeDao;
@@ -31,6 +37,23 @@ public class AccountNoteService {
 
     //Add a note categorized by a tag, according to US-28
     public AccountNote addNote(long employeeId, long accountId, String text, String tag) {
+        return createNote(employeeId, accountId, text,
+                tag == null || tag.isBlank() ? DEFAULT_TAG : tag.trim(), null);
+    }
+
+    //Flag suspicious activity, optionally linked to a transaction, according to US-29
+    public AccountNote flagSuspiciousActivity(long employeeId, long accountId, String text, Long transactionId) {
+        if (transactionId != null) {
+            Transaction transaction = transactionDao.findById(transactionId)
+                    .orElseThrow(() -> new ValidationException("Transaction not found"));
+            if (transaction.getAccountId() != accountId) {
+                throw new ValidationException("Transaction does not belong to this account");
+            }
+        }
+        return createNote(employeeId, accountId, text, SUSPICIOUS_TAG, transactionId);
+    }
+
+    private AccountNote createNote(long employeeId, long accountId, String text, String tag, Long transactionId) {
         if (employeeId <= 0 || accountId <= 0) {
             throw new ValidationException("Invalid employee or account ID");
         }
@@ -43,6 +66,6 @@ public class AccountNoteService {
                 .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
         return noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
-                List.of(tag == null || tag.isBlank() ? DEFAULT_TAG : tag.trim()), null, Instant.now()));
+                List.of(tag), transactionId, Instant.now()));
     }
 }
