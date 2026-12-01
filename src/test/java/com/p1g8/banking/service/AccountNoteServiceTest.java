@@ -265,4 +265,21 @@ class AccountNoteServiceTest {
 
         verify(noteDao, org.mockito.Mockito.times(2)).create(any(AccountNote.class));
     }
+
+    //US-39: customers (non-employee IDs) can never read notes
+    @Test
+    void everyNoteReadRejectsNonEmployees() {
+        long customerId = 6L;
+        NoteFilter filter = new NoteFilter(null, null, List.of(), false, null, null);
+
+        assertThrows(UnauthorizedAccessException.class, () -> service.getNotes(customerId, 10L));
+        assertThrows(UnauthorizedAccessException.class, () -> service.searchNotes(customerId, filter));
+        assertThrows(UnauthorizedAccessException.class,
+                () -> service.searchByTags(customerId, null, List.of("general"), false));
+        assertThrows(UnauthorizedAccessException.class, () -> service.getTagsInUse(customerId));
+        assertThrows(UnauthorizedAccessException.class,
+                () -> service.getAccountsWithOpenSuspiciousFlags(customerId));
+        verify(noteDao, never()).findByAccountId(anyLong());
+        verify(noteDao, never()).findByFilter(any());
+    }
 }
