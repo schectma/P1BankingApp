@@ -206,4 +206,19 @@ class AccountNoteServiceTest {
     void searchByTagsRejectsEmptyTags() {
         assertThrows(ValidationException.class, () -> service.searchByTags(5L, 10L, List.of(" "), true));
     }
+
+    @Test
+    void suggestedTagsIncludeStandardCategories() {
+        assertEquals(List.of("general", "wire-transfer", "suspicious-activity", "customer-contact"),
+                service.getSuggestedTags());
+    }
+
+    @Test
+    void tagsInUseAreDistinctAndSorted() {
+        when(noteDao.findByFilter(any(NoteFilter.class))).thenReturn(List.of(
+                new AccountNote(10L, 5L, "a", List.of("fraud-review", "general"), null, Instant.now()),
+                new AccountNote(11L, 5L, "b", List.of("general"), null, Instant.now())));
+
+        assertEquals(List.of("fraud-review", "general"), service.getTagsInUse(5L));
+    }
 }
