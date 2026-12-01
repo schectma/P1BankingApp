@@ -38,6 +38,8 @@ class JdbcTransactionDaoTest {
     private JdbcAccountDao accountDao;
     private long customerId;
     private BankAccount account;
+    private long otherCustomerId;
+    private BankAccount destination;
 
     @BeforeEach
     void setUp() throws SQLException {
@@ -83,6 +85,30 @@ class JdbcTransactionDaoTest {
         }
 
         try (Connection conn = provider.getConnection()) {
+            if (destination != null) {
+                // Transfer rows reference both accounts, so clear them before either account
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM transactions WHERE account_id IN (?, ?)")) {
+                    ps.setLong(1, destination.accountId());
+                    ps.setLong(2, account.accountId());
+                    ps.executeUpdate();
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM bank_accounts WHERE id = ?")) {
+                    ps.setLong(1, destination.accountId());
+                    ps.executeUpdate();
+                }
+            }
+
+            if (otherCustomerId > 0) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM customers WHERE id = ?")) {
+                    ps.setLong(1, otherCustomerId);
+                    ps.executeUpdate();
+                }
+            }
+
             if (account != null) {
                 try (PreparedStatement ps = conn.prepareStatement(
                         "DELETE FROM transactions WHERE account_id = ?")) {
@@ -105,6 +131,77 @@ class JdbcTransactionDaoTest {
                 }
             }
         }
+    }
+
+    private long insertCustomer() throws SQLException {
+        String sql = """
+                INSERT INTO customers
+                (first_name, last_name, user_name, password_hash)
+                VALUES (?, ?, ?, ?)
+                RETURNING id
+                """;
+
+        try (Connection conn = provider.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, "Test");
+            ps.setString(2, "TransferRecipient");
+            ps.setString(3, "txn_test_" + UUID.randomUUID());
+            ps.setString(4, "test_hash");
+
+            try (ResultSet rs = ps.executeQuery()) {
+                assertTrue(rs.next());
+                return rs.getLong("id");
+            }
+        }
+    }
+
+    private BankAccount createDestinationAccount(long ownerId) {
+        return accountDao.create(new BankAccount(
+                0,
+                ownerId,
+                "TXN" + UUID.randomUUID().toString().replace("-", "").substring(0, 17),
+                AccountType.SAVINGS,
+                new BigDecimal("200.00"),
+                AccountStatus.ACTIVE,
+                Instant.now()
+        ));
+    }
+
+    private void assertTransferApplied() {
+        assertEquals(0, new BigDecimal("900.00").compareTo(
+                accountDao.findById(account.accountId()).orElseThrow().balance()));
+        assertEquals(0, new BigDecimal("300.00").compareTo(
+                accountDao.findById(destination.accountId()).orElseThrow().balance()));
+
+        List<Transaction> out = dao.findByAccountIdAndType(
+                account.accountId(), TransactionType.TRANSFER_OUT);
+        List<Transaction> in = dao.findByAccountIdAndType(
+                destination.accountId(), TransactionType.TRANSFER_IN);
+        assertEquals(1, out.size());
+        assertEquals(1, in.size());
+        assertEquals(destination.accountId(), out.get(0).getCounterpartyAccountId());
+        assertEquals(account.accountId(), in.get(0).getCounterpartyAccountId());
+    }
+
+    @Test
+    void transferBetweenOwnAccountsMovesFundsAndRecordsBothSides() {
+        destination = createDestinationAccount(customerId);
+
+        dao.transfer(customerId, account.accountId(), destination.accountId(),
+                new BigDecimal("100.00"));
+
+        assertTransferApplied();
+    }
+
+    @Test
+    void transferToAnotherCustomersAccountMovesFundsAndRecordsBothSides() throws SQLException {
+        otherCustomerId = insertCustomer();
+        destination = createDestinationAccount(otherCustomerId);
+
+        dao.transfer(customerId, account.accountId(), destination.accountId(),
+                new BigDecimal("100.00"));
+
+        assertTransferApplied();
     }
 
     private Transaction createTransaction(TransactionType type) {

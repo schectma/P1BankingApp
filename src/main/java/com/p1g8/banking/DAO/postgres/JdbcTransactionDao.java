@@ -280,10 +280,11 @@ public class JdbcTransactionDao implements TransactionDao {
             WHERE id = ? AND customer_id = ? AND status = 'ACTIVE' AND balance >= ?
             RETURNING balance
             """;
+    // Destination may belong to another customer (US-14), so no customer_id check here
     String depositSql = """
             UPDATE bank_accounts
             SET balance = balance + ?
-            WHERE id = ? AND customer_id = ? AND status = 'ACTIVE'
+            WHERE id = ? AND status = 'ACTIVE'
             RETURNING balance
             """;
     String insertSql = """
