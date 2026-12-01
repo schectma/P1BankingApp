@@ -20,7 +20,7 @@ public class TransactionService {
         this.transactionDao = transactionDao;
     }
 
-    //Deposit money account to US 10
+    //Deposit money into account, according to US 10
     public void deposit(long customerId, long accountId, BigDecimal amount){
         if(customerId <=0 || accountId <= 0){
             throw new ValidationException("Invalid customer or account Id");
@@ -40,5 +40,28 @@ public class TransactionService {
             throw new InvalidAccountStatusException("Account is not currenly active");
         }
         transactionDao.deposit(customerId, accountId, amount);
+    }
+
+    //Withdraw money from account, according to US 11 and US 12
+    public void withdraw(long customerId, long accountId, BigDecimal amount){
+
+        if(customerId <= 0 || accountId <= 0){
+            throw new ValidationException("Invalid customer or account ID");
+        }
+        if(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0){
+            throw new ValidationException("Withdrawal amount must be positive");
+        }
+        BankAccount account = accountDao.findById(accountId).orElseThrow(() -> new AccountNotFoundException("Account not found"));
+
+        if(account.customerId() != customerId){
+            throw new UnauthorizedAccessException("You do not own this account.");
+        }
+        if(account.status() != AccountStatus.ACTIVE){
+            throw new InvalidAccountStatusException("Account is not active");
+        }
+        if(account.balance().compareTo(amount) < 0){
+            throw new ValidationException("Insufficient balance");
+        }
+        transactionDao.withdraw(customerId, accountId, amount);
     }
 }

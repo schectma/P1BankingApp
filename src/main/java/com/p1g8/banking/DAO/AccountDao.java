@@ -20,5 +20,5 @@ public interface AccountDao {
 
     boolean updateBalance(long accountId, BigDecimal balance);
 
-    boolean closeAccount(long accountId, long customerId);
+    boolean closeAccount(long customerId, long accountId);
 }
