@@ -54,6 +54,9 @@ public class TransactionService {
         if(account.customerId() != customerId){
             throw new UnauthorizedAccessException("You do not own this account.");
         }
+        if(account.status() == AccountStatus.FROZEN){
+            throw new InvalidAccountStatusException("This account is frozen. Please contact the bank.");
+        }
         if(account.status() != AccountStatus.ACTIVE){
             throw new InvalidAccountStatusException("Account is not active");
         }
