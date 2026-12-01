@@ -271,6 +271,99 @@ public class JdbcTransactionDao implements TransactionDao {
         }
     }
 
+    //To transfer money
+    @Override
+    public void transfer(long customerId, long sourceAccountId, long destinationAccountId, BigDecimal amount) {
+    String withdrawSql = """
+            UPDATE bank_accounts
+            SET balance = balance - ?
+            WHERE id = ? AND customer_id = ? AND status = 'ACTIVE' AND balance >= ?
+            RETURNING balance
+            """;
+    String depositSql = """
+            UPDATE bank_accounts
+            SET balance = balance + ?
+            WHERE id = ? AND customer_id = ? AND status = 'ACTIVE'
+            RETURNING balance
+            """;
+    String insertSql = """
+            INSERT INTO transactions(
+            account_id,
+            transaction_type,
+            amount,
+            resulting_balance,
+            counterparty_account_id)
+            VALUES(?, ?, ?, ?, ?)
+            """;
+    if(sourceAccountId == destinationAccountId){
+        throw new ValidationException("Can not transfer to the same account");
+    }
+    if(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0){
+        throw new ValidationException("Transfer amount must be positive.");
+    }
+
+    try(Connection conn = connectionProvider.getConnection()){
+        conn.setAutoCommit(false);
+
+        try(PreparedStatement withdrawPs = conn.prepareStatement(withdrawSql);
+            PreparedStatement depositPs = conn.prepareStatement(depositSql);
+            PreparedStatement insertPs = conn.prepareStatement(insertSql)){
+
+            //First of all withdraw from source account
+            withdrawPs.setBigDecimal(1, amount);
+            withdrawPs.setLong(2, sourceAccountId);
+            withdrawPs.setLong(3, customerId);
+            withdrawPs.setBigDecimal(4, amount);
+
+            BigDecimal sourceBalance;
+
+            try(ResultSet rs = withdrawPs.executeQuery()){
+                if(!rs.next()){
+                    throw new ValidationException("Unable to withdraw from source account");
+                }
+                sourceBalance =rs.getBigDecimal("balance");
+            }
+
+            //Deposit into the destination account
+            depositPs.setBigDecimal(1, amount);
+            depositPs.setLong(2, destinationAccountId);
+
+            BigDecimal destinationBalance;
+            try(ResultSet rs = depositPs.executeQuery()){
+                if(!rs.next()){
+                    throw new ValidationException("Unable to deposit into destination account");
+                }
+                destinationBalance = rs.getBigDecimal("balance");
+            }
+
+            //Let's record TRANSFER_OUT
+            insertPs.setLong(1, sourceAccountId);
+            insertPs.setString(2, TransactionType.TRANSFER_OUT.name());
+            insertPs.setBigDecimal(3, amount);
+            insertPs.setBigDecimal(4, sourceBalance);
+            insertPs.setLong(5, destinationAccountId);
+
+            insertPs.executeUpdate();
+
+            //Let's record TRANSFER_IN
+            insertPs.setLong(1, destinationAccountId);
+            insertPs.setString(2, TransactionType.TRANSFER_IN.name());
+            insertPs.setBigDecimal(3, amount);
+            insertPs.setBigDecimal(4, destinationBalance);
+            insertPs.setLong(5, sourceAccountId);
+
+            insertPs.executeUpdate();
+
+            conn.commit();
+        } catch (SQLException | RuntimeException e){
+            conn.rollback();
+            throw e;
+        }
+    } catch (SQLException e){
+        throw new DataAccessException("Error transferring money. ", e);
+    }
+    }
+
     //Helper Method: Map Resultset to transaction object
     private Transaction mapRow(ResultSet rs) throws SQLException{
         return new Transaction(rs.getLong("id"),
