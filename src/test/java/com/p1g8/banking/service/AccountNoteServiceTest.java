@@ -30,6 +30,7 @@ import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Employee;
+import com.p1g8.banking.model.NoteFilter;
 import com.p1g8.banking.model.Transaction;
 import com.p1g8.banking.model.TransactionType;
 
@@ -144,5 +145,23 @@ class AccountNoteServiceTest {
     void getNotesRejectsNonEmployee() {
         assertThrows(UnauthorizedAccessException.class, () -> service.getNotes(6L, 10L));
         verify(noteDao, never()).findByAccountId(anyLong());
+    }
+
+    @Test
+    void searchNotesPassesFilterToDaoAndReturnsNewestFirst() {
+        AccountNote older = new AccountNote(10L, 5L, "old", List.of("fraud-review"), null, Instant.parse("2025-01-01T00:00:00Z"));
+        AccountNote newer = new AccountNote(11L, 5L, "new", List.of("fraud-review"), null, Instant.parse("2025-02-01T00:00:00Z"));
+        NoteFilter filter = new NoteFilter(null, 5L, List.of("fraud-review"), false, null, null);
+        when(noteDao.findByFilter(filter)).thenReturn(List.of(older, newer));
+
+        assertEquals(List.of(newer, older), service.searchNotes(5L, filter));
+    }
+
+    @Test
+    void searchNotesRejectsNonEmployee() {
+        NoteFilter filter = new NoteFilter(null, null, List.of(), false, null, null);
+
+        assertThrows(UnauthorizedAccessException.class, () -> service.searchNotes(6L, filter));
+        verify(noteDao, never()).findByFilter(any());
     }
 }

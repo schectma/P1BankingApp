@@ -8,6 +8,7 @@ import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.NoteFilter;
 import com.p1g8.banking.model.Transaction;
 
 import java.time.Instant;
@@ -74,7 +75,17 @@ public class AccountNoteService {
     //View all notes on an account, newest first, according to US-30
     public List<AccountNote> getNotes(long employeeId, long accountId) {
         requireEmployee(employeeId);
-        List<AccountNote> notes = new ArrayList<>(noteDao.findByAccountId(accountId));
+        return newestFirst(noteDao.findByAccountId(accountId));
+    }
+
+    //Filter notes by tag, author or date range, according to US-31
+    public List<AccountNote> searchNotes(long employeeId, NoteFilter filter) {
+        requireEmployee(employeeId);
+        return newestFirst(noteDao.findByFilter(filter));
+    }
+
+    private List<AccountNote> newestFirst(List<AccountNote> found) {
+        List<AccountNote> notes = new ArrayList<>(found);
         notes.sort(Comparator.comparing(AccountNote::getCreatedAt).reversed());
         return notes;
     }
