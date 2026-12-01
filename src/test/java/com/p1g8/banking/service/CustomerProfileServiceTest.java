@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -115,6 +117,16 @@ class CustomerProfileServiceTest {
                     customer.getUsername(),
                     passwordHash));
             return true;
+        }
+
+        @Override
+        public List<Customer> searchByName(String name) {
+            String query = name.toLowerCase(Locale.ROOT);
+            return customers.values().stream()
+                    .filter(customer -> (customer.getFirstName() + " " + customer.getLastName())
+                            .toLowerCase(Locale.ROOT)
+                            .contains(query))
+                    .toList();
         }
     }
 }
