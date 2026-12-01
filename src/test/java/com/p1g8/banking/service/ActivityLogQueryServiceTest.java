@@ -7,6 +7,7 @@ import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Employee;
 import com.p1g8.banking.model.Log;
+import com.p1g8.banking.model.LogFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -58,5 +59,24 @@ class ActivityLogQueryServiceTest {
     @Test
     void shouldRejectInvalidAccountId() {
         assertThrows(ValidationException.class, () -> service.getAccountLog(5L, 0L));
+    }
+
+    // US-42: Filter activity logs
+    @Test
+    void shouldFilterLogsNewestFirst() {
+        LogFilter filter = new LogFilter(null, 5L, ActionType.FREEZE, null, null);
+        Log older = new Log(5L, 10L, 1L, ActionType.FREEZE, "Account frozen", Instant.parse("2026-01-01T00:00:00Z"));
+        Log newer = new Log(5L, 11L, 2L, ActionType.FREEZE, "Account frozen", Instant.parse("2026-02-01T00:00:00Z"));
+        when(logDao.findByFilter(filter)).thenReturn(List.of(older, newer));
+
+        assertEquals(List.of(newer, older), service.searchLogs(5L, filter));
+    }
+
+    @Test
+    void shouldRejectNonEmployeeFilter() {
+        when(employeeDao.findById(7L)).thenReturn(Optional.empty());
+
+        assertThrows(UnauthorizedAccessException.class,
+                () -> service.searchLogs(7L, new LogFilter(null, null, null, null, null)));
     }
 }
