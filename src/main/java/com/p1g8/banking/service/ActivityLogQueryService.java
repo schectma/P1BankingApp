@@ -5,6 +5,7 @@ import com.p1g8.banking.dao.LogDao;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.Log;
+import com.p1g8.banking.model.LogFilter;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,6 +27,12 @@ public class ActivityLogQueryService {
             throw new ValidationException("Invalid account ID");
         }
         return newestFirst(logDao.findByAccountId(accountId));
+    }
+
+    //Filter logs by employee, action type or date range, according to US-42
+    public List<Log> searchLogs(long employeeId, LogFilter filter) {
+        requireEmployee(employeeId);
+        return newestFirst(logDao.findByFilter(filter));
     }
 
     private List<Log> newestFirst(List<Log> found) {
