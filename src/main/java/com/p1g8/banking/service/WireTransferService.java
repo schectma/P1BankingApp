@@ -9,6 +9,7 @@ import com.p1g8.banking.exception.InvalidAccountStatusException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.AccountStatus;
+import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.BankAccount;
 
 import java.math.BigDecimal;
@@ -19,8 +20,11 @@ public class WireTransferService {
     private final AccountDao accountDao;
     private final TransferDao transferDao;
     private final AccountNoteDao noteDao;
+    private final ActivityLogService activityLog;
 
-    public WireTransferService(AccountDao accountDao, TransferDao transferDao, AccountNoteDao noteDao) {
+    public WireTransferService(AccountDao accountDao, TransferDao transferDao, AccountNoteDao noteDao,
+                               ActivityLogService activityLog) {
+        this.activityLog = activityLog;
         this.accountDao = accountDao;
         this.transferDao = transferDao;
         this.noteDao = noteDao;
@@ -54,12 +58,26 @@ public class WireTransferService {
         }
         transferDao.transfer(sourceAccountId, destinationAccountId, amount);
 
-        // US-46: a note failure must not undo the completed transfer, but must be reported
+        // US-46: a note or log failure must not undo the completed transfer, but must be reported
+        DataAccessException failure = null;
         try {
             noteDao.create(new AccountNote(sourceAccountId, employeeId, note.trim(),
                     List.of("wire-transfer"), null, Instant.now()));
         } catch (RuntimeException e) {
-            throw new DataAccessException("Transfer completed but the note could not be saved", e);
+            failure = new DataAccessException("Transfer completed but the note could not be saved", e);
+        }
+        try {
+            activityLog.record(employeeId, sourceAccountId, ActionType.TRANSFER,
+                    "Wire transfer of " + amount + " to account " + destinationAccountId);
+            activityLog.record(employeeId, destinationAccountId, ActionType.TRANSFER,
+                    "Wire transfer of " + amount + " from account " + sourceAccountId);
+        } catch (DataAccessException e) {
+            if (failure == null) {
+                failure = e;
+            }
+        }
+        if (failure != null) {
+            throw failure;
         }
     }
 
