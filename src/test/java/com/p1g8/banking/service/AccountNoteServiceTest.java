@@ -24,6 +24,7 @@ import com.p1g8.banking.dao.AccountNoteDao;
 import com.p1g8.banking.dao.EmployeeDao;
 import com.p1g8.banking.dao.TransactionDao;
 import com.p1g8.banking.exception.AccountNotFoundException;
+import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountNote;
@@ -65,6 +66,14 @@ class AccountNoteServiceTest {
         service.addNote(5L, 10L, "Looks fine", "general");
 
         verify(activityLog).record(5L, 10L, ActionType.NOTE, "Note added with tags [general]");
+    }
+
+    @Test
+    void shouldReportNoteSaveFailureAndSkipLog() {
+        when(noteDao.create(any(AccountNote.class))).thenThrow(new RuntimeException("mongo down"));
+
+        assertThrows(DataAccessException.class, () -> service.addNote(5L, 10L, "Looks fine"));
+        verify(activityLog, never()).record(anyLong(), anyLong(), any(), any());
     }
 
     @Test
