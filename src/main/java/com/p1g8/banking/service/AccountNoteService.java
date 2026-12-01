@@ -11,6 +11,8 @@ import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.Transaction;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class AccountNoteService {
@@ -67,5 +69,18 @@ public class AccountNoteService {
 
         return noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
                 List.of(tag), transactionId, Instant.now()));
+    }
+
+    //View all notes on an account, newest first, according to US-30
+    public List<AccountNote> getNotes(long employeeId, long accountId) {
+        requireEmployee(employeeId);
+        List<AccountNote> notes = new ArrayList<>(noteDao.findByAccountId(accountId));
+        notes.sort(Comparator.comparing(AccountNote::getCreatedAt).reversed());
+        return notes;
+    }
+
+    private void requireEmployee(long employeeId) {
+        employeeDao.findById(employeeId)
+                .orElseThrow(() -> new UnauthorizedAccessException("Only employees can access account notes"));
     }
 }
