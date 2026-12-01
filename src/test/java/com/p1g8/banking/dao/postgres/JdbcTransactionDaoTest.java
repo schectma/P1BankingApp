@@ -291,6 +291,22 @@ class JdbcTransactionDaoTest {
     }
 
     @Test
+    void findByAccountIdReturnsTransactionDetails() {
+        Transaction created = createTransaction(TransactionType.DEPOSIT);
+
+        Transaction found = dao.findByAccountId(account.accountId()).stream()
+                .filter(transaction -> transaction.getTransactionId()
+                        == created.getTransactionId())
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(new BigDecimal("25.00"), found.getAmount());
+        assertEquals(created.getCreatedAt(), found.getCreatedAt());
+        assertEquals(TransactionType.DEPOSIT, found.getType());
+        assertEquals(new BigDecimal("975.00"), found.getResultingBalance());
+    }
+
+    @Test
     void findByAccountIdReturnsEmptyListWhenNoneExist() {
         List<Transaction> found = dao.findByAccountId(account.accountId());
 
