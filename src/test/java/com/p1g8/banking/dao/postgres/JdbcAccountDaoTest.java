@@ -318,7 +318,7 @@ public class JdbcAccountDaoTest {
         dao.updateBalance(created.accountId(), BigDecimal.ZERO);
 
         boolean closed = dao.closeAccount(
-                created.accountId(), customerId + 1);
+                customerId + 1, created.accountId());
 
         assertFalse(closed);
 

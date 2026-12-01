@@ -177,7 +177,7 @@ public class JdbcAccountDao implements AccountDao {
     }
 
     @Override
-    public boolean closeAccount(long accountId, long customerId) {
+    public boolean closeAccount(long customerId, long accountId) {
         String sql = """
                 UPDATE bank_accounts
                 SET status = 'CLOSED', status_changed_at = CURRENT_TIMESTAMP
