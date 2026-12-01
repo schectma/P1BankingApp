@@ -10,11 +10,13 @@ public class MainMenu {
     private final Scanner scanner;
     private final CustomerRegistrationService registrationService;
     private final CustomerAuthenticationService authenticationService;
+    private final CustomerMenu customerMenu;
 
     public MainMenu(Scanner scanner, CustomerRegistrationService registrationService, CustomerAuthenticationService authenticationService) {
         this.scanner = scanner;
         this.registrationService = registrationService;
         this.authenticationService = authenticationService;
+        this.customerMenu = new CustomerMenu(scanner);
     }
     public void show(){
         while (true){
@@ -90,30 +92,10 @@ public class MainMenu {
             System.out.println("Login successful!");
             System.out.println("Welcome, " + customer.getFirstName());
 
-            showCustomerMenu(customer);
+            customerMenu.show(customer);
 
         } catch (BankingException e){
             System.out.println("Login failed: " + e.getMessage());
-        }
-    }
-    private void showCustomerMenu(Customer customer){
-        while(true){
-            System.out.println("\n---- CUSTOMER MENU ----");
-            System.out.println("Customer: " + customer.getFirstName());
-            System.out.println("0. Logout");
-            System.out.print("Select an option: ");
-
-            if(!scanner.hasNext()){
-                return;
-            }
-            String choice = scanner.nextLine().trim();
-            switch (choice){
-                case "0":
-                    System.out.println("Logout successful!");
-                    return;
-                default:
-                    System.out.println("Invalid option. Please try again.");
-            }
         }
     }
 }
