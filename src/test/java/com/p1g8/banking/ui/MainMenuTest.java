@@ -3,6 +3,7 @@ package com.p1g8.banking.ui;
 import com.p1g8.banking.dao.CustomerDao;
 import com.p1g8.banking.model.Customer;
 import com.p1g8.banking.service.CustomerRegistrationService;
+import com.p1g8.banking.service.CustomerAuthenticationService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
@@ -24,9 +25,11 @@ class MainMenuTest {
 
     private FakeCustomerDao customerDao;
     private CustomerRegistrationService registrationService;
+    private CustomerAuthenticationService authenticationService;
 
     @BeforeEach
     void setUp() {
+
         originalOut = System.out;
         outputStream = new ByteArrayOutputStream();
         System.setOut(new PrintStream(outputStream));
@@ -35,6 +38,9 @@ class MainMenuTest {
 
         registrationService =
                 new CustomerRegistrationService(customerDao);
+
+        authenticationService =
+                new CustomerAuthenticationService(customerDao);
     }
 
     @AfterEach
@@ -50,14 +56,32 @@ class MainMenuTest {
 
         try (Scanner scanner = new Scanner(inputStream)) {
 
-            MainMenu mainMenu =
-                    new MainMenu(scanner, registrationService);
+            MainMenu mainMenu = new MainMenu(
+                    scanner,
+                    registrationService,
+                    authenticationService
+            );
 
             mainMenu.show();
         }
 
         return outputStream.toString();
     }
+
+    // Helper method to create an existing customer
+    private void createTestCustomer() {
+
+        registrationService.register(
+                "John",
+                "Smith",
+                "john123",
+                "Password123"
+        );
+    }
+
+    // ==========================================
+    // Main Menu Tests
+    // ==========================================
 
     // Test 1: Display main menu
     @Test
@@ -90,10 +114,14 @@ class MainMenuTest {
     @Test
     void shouldSelectCustomerLogin() {
 
-        String output = runMenu("2\n0\n");
+        createTestCustomer();
 
-        assertTrue(output.contains(
-                "Select an option: Customer Login"));
+        String output = runMenu(
+                "2\njohn123\nPassword123\n0\n0\n");
+
+        assertTrue(output.contains("--- Customer Login ---"));
+        assertTrue(output.contains("Username:"));
+        assertTrue(output.contains("Password:"));
     }
 
     // Test 4: Employee login option
@@ -162,13 +190,15 @@ class MainMenuTest {
     @Test
     void shouldContinueAfterInvalidInput() {
 
-        String output = runMenu("9\n2\n0\n");
+        createTestCustomer();
+
+        String output = runMenu(
+                "9\n2\njohn123\nPassword123\n0\n0\n");
 
         assertTrue(output.contains(
                 "Invalid option. Please try again."));
 
-        assertTrue(output.contains(
-                "Select an option: Customer Login"));
+        assertTrue(output.contains("--- Customer Login ---"));
 
         assertTrue(output.contains(
                 "Thank you for using our banking application."));
@@ -185,8 +215,15 @@ class MainMenuTest {
         String output = runMenu(
                 "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
 
-        assertTrue(output.contains("Registration successful!"));
-        assertTrue(output.contains("Customer ID: 1"));
+        assertTrue(
+                output.contains("Registration successful!"),
+                "Actual output:\n" + output
+        );
+
+        assertTrue(
+                output.contains("Customer ID: 1"),
+                "Actual output:\n" + output
+        );
 
         assertNotNull(customerDao.savedCustomer);
 
@@ -341,6 +378,147 @@ class MainMenuTest {
         assertNotNull(customerDao.savedCustomer);
 
         assertEquals(1, customerDao.createCount);
+    }
+
+    // ==========================================
+    // Customer Login Tests - US-02
+    // ==========================================
+
+    // Test 20: Successful customer login
+    @Test
+    void shouldLoginCustomerSuccessfully() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\njohn123\nPassword123\n0\n0\n");
+
+        assertTrue(output.contains("Login successful!"));
+        assertTrue(output.contains("Welcome, John"));
+        assertFalse(output.contains("Login failed:"));
+    }
+
+    // Test 21: Reject incorrect password
+    @Test
+    void shouldRejectIncorrectPassword() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\njohn123\nWrongPassword\n0\n");
+
+        assertTrue(output.contains(
+                "Login failed: Invalid username or password"));
+
+        assertFalse(output.contains("Login successful!"));
+        assertFalse(output.contains("--- CUSTOMER MENU ---"));
+    }
+
+    // Test 22: Reject unknown username
+    @Test
+    void shouldRejectUnknownUsername() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\nunknownUser\nPassword123\n0\n");
+
+        assertTrue(output.contains(
+                "Login failed: Invalid username or password"));
+
+        assertFalse(output.contains("Login successful!"));
+        assertFalse(output.contains("--- CUSTOMER MENU ---"));
+    }
+
+    // Test 23: Reject blank login username
+    @Test
+    void shouldRejectBlankLoginUsername() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\n\nPassword123\n0\n");
+
+        assertTrue(output.contains(
+                "Login failed: Invalid username or password"));
+
+        assertFalse(output.contains("Login successful!"));
+        assertFalse(output.contains("--- CUSTOMER MENU ---"));
+    }
+
+    // Test 24: Reject blank login password
+    @Test
+    void shouldRejectBlankLoginPassword() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\njohn123\n\n0\n");
+
+        assertTrue(output.contains(
+                "Login failed: Invalid username or password"));
+
+        assertFalse(output.contains("Login successful!"));
+        assertFalse(output.contains("--- CUSTOMER MENU ---"));
+    }
+
+    // Test 25: Display customer menu after login
+    @Test
+    void shouldDisplayCustomerMenuAfterLogin() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\njohn123\nPassword123\n0\n0\n");
+
+        assertTrue(output.contains("Login successful!"));
+        assertTrue(output.contains("--- CUSTOMER MENU ---"));
+        assertTrue(output.contains("Customer: John"));
+        assertTrue(output.contains("0. Logout"));
+    }
+
+    // Test 26: Successful customer logout
+    @Test
+    void shouldLogoutCustomerSuccessfully() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\njohn123\nPassword123\n0\n0\n");
+
+        assertTrue(output.contains("Login successful!"));
+        assertTrue(output.contains("Logout successful!"));
+
+        assertTrue(output.contains(
+                "Thank you for using our banking application."));
+
+        assertTrue(
+                output.lastIndexOf("BANKING APPLICATION")
+                        > output.indexOf("Logout successful!")
+        );
+    }
+
+    // Test 27: Continue after failed login
+    @Test
+    void shouldContinueAfterFailedLogin() {
+
+        createTestCustomer();
+
+        String output = runMenu(
+                "2\njohn123\nWrongPassword\n"
+                        + "2\njohn123\nPassword123\n0\n0\n");
+
+        assertTrue(output.contains(
+                "Login failed: Invalid username or password"));
+
+        assertTrue(output.contains("Login successful!"));
+        assertTrue(output.contains("Welcome, John"));
+        assertTrue(output.contains("Logout successful!"));
+
+        assertTrue(
+                output.indexOf("Login failed:")
+                        < output.indexOf("Login successful!")
+        );
     }
 
     // ==========================================

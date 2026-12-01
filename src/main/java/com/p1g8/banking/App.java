@@ -2,6 +2,7 @@ package com.p1g8.banking;
 
 import com.p1g8.banking.config.DaoFactory;
 import com.p1g8.banking.config.PropertiesLoader;
+import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerRegistrationService;
 import com.p1g8.banking.ui.MainMenu;
 
@@ -14,8 +15,8 @@ public class App {
             DaoFactory daoFactory = new DaoFactory(PropertiesLoader.load())){
 
                 CustomerRegistrationService registrationService = new CustomerRegistrationService(daoFactory.getCustomerDao());
-
-                MainMenu mainMenu = new MainMenu(scanner, registrationService);
+            CustomerAuthenticationService authenticationService = new CustomerAuthenticationService(daoFactory.getCustomerDao());
+                MainMenu mainMenu = new MainMenu(scanner, registrationService, authenticationService);
 
                 mainMenu.show();
         } catch (RuntimeException e){
