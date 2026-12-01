@@ -3,6 +3,7 @@ package com.p1g8.banking.dao.postgres;
 import com.p1g8.banking.config.ConnectionProvider;
 import com.p1g8.banking.config.PostgresConnectionProvider;
 import com.p1g8.banking.config.PropertiesLoader;
+import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
 import com.p1g8.banking.model.BankAccount;
@@ -129,6 +130,37 @@ class JdbcTransactionDaoTest {
         assertEquals(0, new BigDecimal("25.00").compareTo(created.getAmount()));
         assertEquals(0, new BigDecimal("975.00").compareTo(created.getResultingBalance()));
         assertNotNull(created.getCreatedAt());
+    }
+
+    @Test
+    void depositUpdatesBalanceAndRecordsTransaction() {
+        dao.deposit(customerId, account.accountId(), new BigDecimal("25.00"));
+
+        assertEquals(0, new BigDecimal("1025.00").compareTo(
+                accountDao.findById(account.accountId()).orElseThrow().balance()));
+        assertEquals(1, dao.findByAccountIdAndType(
+                account.accountId(), TransactionType.DEPOSIT).size());
+    }
+
+    @Test
+    void withdrawUpdatesBalanceAndRecordsTransaction() {
+        dao.withdraw(customerId, account.accountId(), new BigDecimal("25.00"));
+
+        assertEquals(0, new BigDecimal("975.00").compareTo(
+                accountDao.findById(account.accountId()).orElseThrow().balance()));
+        assertEquals(1, dao.findByAccountIdAndType(
+                account.accountId(), TransactionType.WITHDRAWAL).size());
+    }
+
+    @Test
+    void withdrawRejectsOverdraftWithoutChangingBalance() {
+        assertThrows(ValidationException.class,
+                () -> dao.withdraw(customerId, account.accountId(),
+                        new BigDecimal("1001.00")));
+
+        assertEquals(0, new BigDecimal("1000.00").compareTo(
+                accountDao.findById(account.accountId()).orElseThrow().balance()));
+        assertTrue(dao.findByAccountId(account.accountId()).isEmpty());
     }
 
     @Test
