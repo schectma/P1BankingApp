@@ -40,8 +40,8 @@ public class AccountNoteService {
 
     //Add a note categorized by a tag, according to US-28
     public AccountNote addNote(long employeeId, long accountId, String text, String tag) {
-        return createNote(employeeId, accountId, text,
-                tag == null || tag.isBlank() ? DEFAULT_TAG : tag.trim(), null);
+        String normalized = TagNormalizer.normalize(tag);
+        return createNote(employeeId, accountId, text, normalized == null ? DEFAULT_TAG : normalized, null);
     }
 
     //Flag suspicious activity, optionally linked to a transaction, according to US-29
