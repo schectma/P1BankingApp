@@ -17,8 +17,8 @@ INSERT INTO employees (
     password_hash
 )
 VALUES
-('Emma', 'Brown', 'ebrown', '<HASHED_PASSWORD>'),
-('Mike', 'Wilson', 'mwilson', '<HASHED_PASSWORD>');
+('Emma', 'Brown', 'ebrown', 'pbkdf2-sha256$210000$vj9hM8I_Kr5ziMQlcedlPw$at0x6PLAq20azuxvYPStHcvGZXiW8l-TaZXfm17mQy8'),
+('Mike', 'Wilson', 'mwilson', 'pbkdf2-sha256$210000$dSEOU8hNVveHyW8fpe6fpA$XZUxIFlf0Pt6OGOX6V9TfFGz3lnRCNxGAAJfNrtEd5w');
 
 -- Accounts and starting balances/statuses
 INSERT INTO bank_accounts (
