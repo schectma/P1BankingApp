@@ -16,10 +16,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class AccountNoteService {
     static final String DEFAULT_TAG = "general";
     static final String SUSPICIOUS_TAG = "suspicious-activity";
+    private static final List<String> SUGGESTED_TAGS =
+            List.of(DEFAULT_TAG, "wire-transfer", SUSPICIOUS_TAG, "customer-contact");
 
     private final AccountDao accountDao;
     private final AccountNoteDao noteDao;
@@ -98,6 +102,21 @@ public class AccountNoteService {
             throw new ValidationException("At least one tag is required");
         }
         return searchNotes(employeeId, new NoteFilter(accountId, null, normalized, matchAll, null, null));
+    }
+
+    //Tags to offer while writing a note, according to US-35
+    public List<String> getSuggestedTags() {
+        return SUGGESTED_TAGS;
+    }
+
+    //Tags already used on any note, sorted, so employees reuse them instead of making near-duplicates
+    public List<String> getTagsInUse(long employeeId) {
+        requireEmployee(employeeId);
+        Set<String> tags = new TreeSet<>();
+        for (AccountNote note : noteDao.findByFilter(new NoteFilter(null, null, null, false, null, null))) {
+            tags.addAll(note.getTags());
+        }
+        return new ArrayList<>(tags);
     }
 
     private List<AccountNote> newestFirst(List<AccountNote> found) {
