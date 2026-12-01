@@ -1,0 +1,76 @@
+package com.p1g8.banking.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.p1g8.banking.dao.AccountDao;
+import com.p1g8.banking.dao.AccountNoteDao;
+import com.p1g8.banking.dao.EmployeeDao;
+import com.p1g8.banking.exception.AccountNotFoundException;
+import com.p1g8.banking.exception.UnauthorizedAccessException;
+import com.p1g8.banking.exception.ValidationException;
+import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.AccountStatus;
+import com.p1g8.banking.model.AccountType;
+import com.p1g8.banking.model.BankAccount;
+import com.p1g8.banking.model.Employee;
+
+class AccountNoteServiceTest {
+
+    private AccountDao accountDao;
+    private AccountNoteDao noteDao;
+    private EmployeeDao employeeDao;
+    private AccountNoteService service;
+
+    @BeforeEach
+    void setUp() {
+        accountDao = mock(AccountDao.class);
+        noteDao = mock(AccountNoteDao.class);
+        employeeDao = mock(EmployeeDao.class);
+        service = new AccountNoteService(accountDao, noteDao, employeeDao);
+
+        when(employeeDao.findById(5L)).thenReturn(Optional.of(new Employee(5L, "Ann", "Lee", "alee", "hash", Instant.now())));
+        when(accountDao.findById(10L)).thenReturn(Optional.of(new BankAccount(10L, 1L, "1234567890", AccountType.CHECKING,
+                BigDecimal.TEN, AccountStatus.ACTIVE, Instant.now())));
+        when(noteDao.create(any(AccountNote.class))).thenAnswer(i -> i.getArgument(0));
+    }
+
+    @Test
+    void addNoteStoresTrimmedTextWithAuthorAndAccount() {
+        AccountNote note = service.addNote(5L, 10L, "  Customer called  ");
+
+        assertEquals("Customer called", note.getText());
+        assertEquals(5L, note.getEmployeeId());
+        assertEquals(10L, note.getAccountId());
+    }
+
+    @Test
+    void addNoteRejectsBlankText() {
+        assertThrows(ValidationException.class, () -> service.addNote(5L, 10L, "  "));
+        verify(noteDao, never()).create(any());
+    }
+
+    @Test
+    void addNoteRejectsNonEmployee() {
+        assertThrows(UnauthorizedAccessException.class, () -> service.addNote(6L, 10L, "text"));
+        verify(noteDao, never()).create(any());
+    }
+
+    @Test
+    void addNoteRejectsUnknownAccount() {
+        assertThrows(AccountNotFoundException.class, () -> service.addNote(5L, 11L, "text"));
+        verify(noteDao, never()).create(any());
+    }
+}
