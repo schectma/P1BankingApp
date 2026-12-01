@@ -1,10 +1,14 @@
 package com.p1g8.banking;
 
-/**
- * Hello world!
- */
+import com.p1g8.banking.ui.MainMenu;
+
+import java.util.Scanner;
+
 public class App {
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        try(Scanner scanner = new Scanner(System.in)){
+            MainMenu mainMenu = new MainMenu(scanner);
+            mainMenu.show();
+        }
     }
 }
