@@ -5,3 +5,4 @@ target/
 atlas-credentials.env
 src/main/resources/application.properties
 P1_BankingApp.md
+AI/
