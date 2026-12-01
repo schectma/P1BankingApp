@@ -6,9 +6,11 @@ import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Customer;
+import com.p1g8.banking.exception.InsufficientFundsException;
 import com.p1g8.banking.service.AccountService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerRegistrationService;
+import com.p1g8.banking.service.TransactionService;
 
 import org.junit.jupiter.api.Test;
 
@@ -31,13 +33,14 @@ class CustomerConsoleTest {
     private final CustomerRegistrationService registrationService = mock(CustomerRegistrationService.class);
     private final CustomerAuthenticationService authenticationService = mock(CustomerAuthenticationService.class);
     private final AccountService accountService = mock(AccountService.class);
+    private final TransactionService transactionService = mock(TransactionService.class);
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
 
     private CustomerConsole console(String input) {
         ConsoleIO io = new ConsoleIO(
                 new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(out));
-        return new CustomerConsole(io, registrationService, authenticationService, accountService);
+        return new CustomerConsole(io, registrationService, authenticationService, accountService, transactionService);
     }
 
     @Test
@@ -79,7 +82,7 @@ class CustomerConsoleTest {
                 new BankAccount(10, 7, "1234567890", AccountType.CHECKING,
                         new BigDecimal("100.00"), AccountStatus.ACTIVE, Instant.now())));
 
-        console(String.join("\n", "2", "alexd", "secret", "1", "6", "3") + "\n").run();
+        console(String.join("\n", "2", "alexd", "secret", "1", "9", "3") + "\n").run();
 
         verify(accountService).getCustomerAccounts(7L);
         assertTrue(out.toString().contains("1234567890"));
@@ -94,7 +97,7 @@ class CustomerConsoleTest {
                 new BankAccount(11, 7, "9876543210", AccountType.CHECKING,
                         BigDecimal.ZERO, AccountStatus.ACTIVE, Instant.now()));
 
-        console(String.join("\n", "2", "alexd", "secret", "3", "6", "3") + "\n").run();
+        console(String.join("\n", "2", "alexd", "secret", "3", "9", "3") + "\n").run();
 
         verify(accountService).openCheckingAccount(7L);
         assertTrue(out.toString().contains("9876543210"));
@@ -107,10 +110,46 @@ class CustomerConsoleTest {
         org.mockito.Mockito.doThrow(new ValidationException("Account balance must be zero before closing."))
                 .when(accountService).closeAccount(7L, 10L);
 
-        console(String.join("\n", "2", "alexd", "secret", "5", "10", "6", "3") + "\n").run();
+        console(String.join("\n", "2", "alexd", "secret", "5", "10", "9", "3") + "\n").run();
 
         verify(accountService).closeAccount(7L, 10L);
         assertTrue(out.toString().contains("Account balance must be zero before closing."));
         assertTrue(out.toString().contains("Logged out."));
+    }
+
+    @Test
+    void depositCallsTransactionServiceAndPrintsConfirmation() {
+        Customer customer = new Customer(7, "Alex", "Doe", "alexd", "hash");
+        when(authenticationService.authenticate("alexd", "secret")).thenReturn(customer);
+
+        console(String.join("\n", "2", "alexd", "secret", "6", "10", "25.00", "9", "3") + "\n").run();
+
+        verify(transactionService).deposit(7L, 10L, new BigDecimal("25.00"));
+        assertTrue(out.toString().contains("Deposited $25.00."));
+    }
+
+    @Test
+    void withdrawFailureShowsMessageAndStaysInMenu() {
+        Customer customer = new Customer(7, "Alex", "Doe", "alexd", "hash");
+        when(authenticationService.authenticate("alexd", "secret")).thenReturn(customer);
+        org.mockito.Mockito.doThrow(new InsufficientFundsException("Insufficient balance."))
+                .when(transactionService).withdraw(7L, 10L, new BigDecimal("500.00"));
+
+        console(String.join("\n", "2", "alexd", "secret", "7", "10", "500.00", "9", "3") + "\n").run();
+
+        verify(transactionService).withdraw(7L, 10L, new BigDecimal("500.00"));
+        assertTrue(out.toString().contains("Insufficient balance."));
+        assertTrue(out.toString().contains("Logged out."));
+    }
+
+    @Test
+    void transferCallsTransactionServiceAndPrintsConfirmation() {
+        Customer customer = new Customer(7, "Alex", "Doe", "alexd", "hash");
+        when(authenticationService.authenticate("alexd", "secret")).thenReturn(customer);
+
+        console(String.join("\n", "2", "alexd", "secret", "8", "10", "11", "15.00", "9", "3") + "\n").run();
+
+        verify(transactionService).transfer(7L, 10L, 11L, new BigDecimal("15.00"));
+        assertTrue(out.toString().contains("Transferred $15.00."));
     }
 }

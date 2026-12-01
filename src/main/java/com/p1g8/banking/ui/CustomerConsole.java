@@ -6,7 +6,9 @@ import com.p1g8.banking.model.Customer;
 import com.p1g8.banking.service.AccountService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerRegistrationService;
+import com.p1g8.banking.service.TransactionService;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /** Console screens for the customer role: register, log in, and manage accounts. */
@@ -15,15 +17,18 @@ public class CustomerConsole {
     private final CustomerRegistrationService registrationService;
     private final CustomerAuthenticationService authenticationService;
     private final AccountService accountService;
+    private final TransactionService transactionService;
 
     public CustomerConsole(ConsoleIO io,
                             CustomerRegistrationService registrationService,
                             CustomerAuthenticationService authenticationService,
-                            AccountService accountService) {
+                            AccountService accountService,
+                            TransactionService transactionService) {
         this.io = io;
         this.registrationService = registrationService;
         this.authenticationService = authenticationService;
         this.accountService = accountService;
+        this.transactionService = transactionService;
     }
 
     public void run() {
@@ -81,7 +86,10 @@ public class CustomerConsole {
             io.print("3) Open a checking account");
             io.print("4) Open a savings account");
             io.print("5) Close an account");
-            io.print("6) Log out");
+            io.print("6) Deposit");
+            io.print("7) Withdraw");
+            io.print("8) Transfer to another account");
+            io.print("9) Log out");
             int choice = io.readInt("Choose an option: ");
             try {
                 switch (choice) {
@@ -90,7 +98,10 @@ public class CustomerConsole {
                     case 3 -> openAccount(customer, true);
                     case 4 -> openAccount(customer, false);
                     case 5 -> closeAccount(customer);
-                    case 6 -> loggedOut = true;
+                    case 6 -> deposit(customer);
+                    case 7 -> withdraw(customer);
+                    case 8 -> transfer(customer);
+                    case 9 -> loggedOut = true;
                     default -> io.print("Please choose a number from the menu.");
                 }
             } catch (BankingException e) {
@@ -128,6 +139,28 @@ public class CustomerConsole {
         long accountId = io.readLong("Account ID to close: ");
         accountService.closeAccount(customer.getCustomerId(), accountId);
         io.print("Account closed.");
+    }
+
+    private void deposit(Customer customer) {
+        long accountId = io.readLong("Account ID: ");
+        BigDecimal amount = io.readAmount("Deposit amount: ");
+        transactionService.deposit(customer.getCustomerId(), accountId, amount);
+        io.print("Deposited $" + amount + ".");
+    }
+
+    private void withdraw(Customer customer) {
+        long accountId = io.readLong("Account ID: ");
+        BigDecimal amount = io.readAmount("Withdrawal amount: ");
+        transactionService.withdraw(customer.getCustomerId(), accountId, amount);
+        io.print("Withdrew $" + amount + ".");
+    }
+
+    private void transfer(Customer customer) {
+        long sourceAccountId = io.readLong("From account ID: ");
+        long destinationAccountId = io.readLong("To account ID: ");
+        BigDecimal amount = io.readAmount("Transfer amount: ");
+        transactionService.transfer(customer.getCustomerId(), sourceAccountId, destinationAccountId, amount);
+        io.print("Transferred $" + amount + ".");
     }
 
     private void printAccount(BankAccount account) {
