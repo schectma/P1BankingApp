@@ -1,6 +1,7 @@
 package com.p1g8.banking.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import com.p1g8.banking.dao.AccountDao;
 import com.p1g8.banking.dao.AccountNoteDao;
 import com.p1g8.banking.dao.EmployeeDao;
+import com.p1g8.banking.dao.TransactionDao;
 import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
@@ -27,12 +29,15 @@ import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.AccountType;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Employee;
+import com.p1g8.banking.model.Transaction;
+import com.p1g8.banking.model.TransactionType;
 
 class AccountNoteServiceTest {
 
     private AccountDao accountDao;
     private AccountNoteDao noteDao;
     private EmployeeDao employeeDao;
+    private TransactionDao transactionDao;
     private AccountNoteService service;
 
     @BeforeEach
@@ -40,7 +45,8 @@ class AccountNoteServiceTest {
         accountDao = mock(AccountDao.class);
         noteDao = mock(AccountNoteDao.class);
         employeeDao = mock(EmployeeDao.class);
-        service = new AccountNoteService(accountDao, noteDao, employeeDao);
+        transactionDao = mock(TransactionDao.class);
+        service = new AccountNoteService(accountDao, noteDao, employeeDao, transactionDao);
 
         when(employeeDao.findById(5L)).thenReturn(Optional.of(new Employee(5L, "Ann", "Lee", "alee", "hash", Instant.now())));
         when(accountDao.findById(10L)).thenReturn(Optional.of(new BankAccount(10L, 1L, "1234567890", AccountType.CHECKING,
@@ -84,5 +90,43 @@ class AccountNoteServiceTest {
     void addNoteRejectsUnknownAccount() {
         assertThrows(AccountNotFoundException.class, () -> service.addNote(5L, 11L, "text"));
         verify(noteDao, never()).create(any());
+    }
+
+    private Transaction transaction(long id, long accountId) {
+        return new Transaction(id, accountId, null, TransactionType.WITHDRAWAL, BigDecimal.ONE,
+                BigDecimal.ONE, null, Instant.now());
+    }
+
+    @Test
+    void flagSuspiciousActivityTagsNoteAndLinksTransaction() {
+        when(transactionDao.findById(7L)).thenReturn(Optional.of(transaction(7L, 10L)));
+
+        AccountNote note = service.flagSuspiciousActivity(5L, 10L, "odd withdrawal", 7L);
+
+        assertEquals(List.of("suspicious-activity"), note.getTags());
+        assertEquals(7L, note.getRelatedTransactionId());
+    }
+
+    @Test
+    void flagSuspiciousActivityWorksWithoutTransaction() {
+        AccountNote note = service.flagSuspiciousActivity(5L, 10L, "odd pattern", null);
+
+        assertEquals(List.of("suspicious-activity"), note.getTags());
+        assertNull(note.getRelatedTransactionId());
+    }
+
+    @Test
+    void flagSuspiciousActivityRejectsTransactionOfAnotherAccount() {
+        when(transactionDao.findById(7L)).thenReturn(Optional.of(transaction(7L, 99L)));
+
+        assertThrows(ValidationException.class, () -> service.flagSuspiciousActivity(5L, 10L, "x", 7L));
+        verify(noteDao, never()).create(any());
+    }
+
+    @Test
+    void flagSuspiciousActivityRejectsUnknownTransaction() {
+        when(transactionDao.findById(8L)).thenReturn(Optional.empty());
+
+        assertThrows(ValidationException.class, () -> service.flagSuspiciousActivity(5L, 10L, "x", 8L));
     }
 }
