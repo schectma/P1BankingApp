@@ -7,6 +7,7 @@ import com.p1g8.banking.config.PropertiesLoader;
 import com.p1g8.banking.service.AccountFreezeService;
 import com.p1g8.banking.service.AccountNoteService;
 import com.p1g8.banking.service.AccountService;
+import com.p1g8.banking.service.ActivityLogQueryService;
 import com.p1g8.banking.service.ActivityLogService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerProfileService;
@@ -63,7 +64,8 @@ public class App {
                             daoFactory.getAccountNoteDao(),
                             daoFactory.getEmployeeDao(),
                             daoFactory.getTransactionDao(),
-                            activityLogService));
+                            activityLogService),
+                    new ActivityLogQueryService(daoFactory.getLogDao(), daoFactory.getEmployeeDao()));
 
             runMainMenu(io, customerConsole, employeeConsole);
         }

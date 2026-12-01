@@ -13,7 +13,11 @@ import com.p1g8.banking.model.TransactionType;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.NoteFilter;
 import com.p1g8.banking.service.AccountFreezeService;
+import com.p1g8.banking.model.ActionType;
+import com.p1g8.banking.model.Log;
+import com.p1g8.banking.model.LogFilter;
 import com.p1g8.banking.service.AccountNoteService;
+import com.p1g8.banking.service.ActivityLogQueryService;
 import com.p1g8.banking.service.EmployeeAuthenticationService;
 import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.WireTransferService;
@@ -46,6 +50,7 @@ class EmployeeConsoleTest {
     private final WireTransferService wireTransferService = mock(WireTransferService.class);
     private final AccountFreezeService freezeService = mock(AccountFreezeService.class);
     private final AccountNoteService noteService = mock(AccountNoteService.class);
+    private final ActivityLogQueryService logQueryService = mock(ActivityLogQueryService.class);
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final Employee employee = new Employee(3, "Jamie", "Lee", "jlee", "hash", Instant.now());
 
@@ -54,7 +59,7 @@ class EmployeeConsoleTest {
                 new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(out));
         return new EmployeeConsole(io, authenticationService, lookupService, wireTransferService, freezeService,
-                noteService);
+                noteService, logQueryService);
     }
 
     /** Logs in as the test employee, runs the given menu inputs, then logs out and backs out. */
@@ -64,7 +69,7 @@ class EmployeeConsoleTest {
         for (String line : menuInputs) {
             input.append(line).append("\n");
         }
-        input.append("12\n2\n");
+        input.append("15\n2\n");
         console(input.toString()).run();
     }
 
@@ -245,5 +250,67 @@ class EmployeeConsoleTest {
         assertEquals(4L, filter.getEmployeeId());
         assertEquals(Instant.parse("2026-01-01T00:00:00Z"), filter.getFrom());
         assertEquals(Instant.parse("2026-02-01T00:00:00Z"), filter.getToExclusive());
+    }
+
+    @Test
+    void viewOpenSuspiciousFlagsListsAccounts() {
+        when(noteService.getAccountsWithOpenSuspiciousFlags(3L)).thenReturn(List.of(2L, 9L));
+
+        runLoggedIn("12");
+
+        assertTrue(out.toString().contains("Account 2"));
+        assertTrue(out.toString().contains("Account 9"));
+    }
+
+    @Test
+    void viewOpenSuspiciousFlagsWhenNoneShowsMessage() {
+        when(noteService.getAccountsWithOpenSuspiciousFlags(3L)).thenReturn(List.of());
+
+        runLoggedIn("12");
+
+        assertTrue(out.toString().contains("No accounts have open suspicious-activity flags."));
+    }
+
+    @Test
+    void viewAccountActivityLogPrintsEntries() {
+        when(logQueryService.getAccountLog(3L, 20L)).thenReturn(List.of(
+                new Log(3, 5, 20, ActionType.FREEZE, "Account frozen", Instant.now())));
+
+        runLoggedIn("13", "20");
+
+        verify(logQueryService).getAccountLog(3L, 20L);
+        assertTrue(out.toString().contains("FREEZE account 20: Account frozen"));
+    }
+
+    @Test
+    void filterActivityLogsBuildsFilterFromAnswers() {
+        when(logQueryService.searchLogs(eq(3L), any(LogFilter.class))).thenReturn(List.of());
+
+        runLoggedIn("14", "20", "4", "unfreeze", "y", "2026-01-01", "2026-02-01");
+
+        org.mockito.ArgumentCaptor<LogFilter> captor = org.mockito.ArgumentCaptor.forClass(LogFilter.class);
+        verify(logQueryService).searchLogs(eq(3L), captor.capture());
+        LogFilter filter = captor.getValue();
+        assertEquals(20L, filter.getAccountId());
+        assertEquals(4L, filter.getEmployeeId());
+        assertEquals(ActionType.UNFREEZE, filter.getActionType());
+        assertEquals(Instant.parse("2026-01-01T00:00:00Z"), filter.getFrom());
+        assertEquals(Instant.parse("2026-02-01T00:00:00Z"), filter.getToExclusive());
+        assertTrue(out.toString().contains("No matching activity."));
+    }
+
+    @Test
+    void filterActivityLogsWithAllBlankMeansNoFilters() {
+        when(logQueryService.searchLogs(eq(3L), any(LogFilter.class))).thenReturn(List.of());
+
+        runLoggedIn("14", "", "", "", "n");
+
+        org.mockito.ArgumentCaptor<LogFilter> captor = org.mockito.ArgumentCaptor.forClass(LogFilter.class);
+        verify(logQueryService).searchLogs(eq(3L), captor.capture());
+        LogFilter filter = captor.getValue();
+        assertEquals(null, filter.getAccountId());
+        assertEquals(null, filter.getEmployeeId());
+        assertEquals(null, filter.getActionType());
+        assertEquals(null, filter.getFrom());
     }
 }

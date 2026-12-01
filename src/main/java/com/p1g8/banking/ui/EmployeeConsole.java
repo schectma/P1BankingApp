@@ -2,13 +2,17 @@ package com.p1g8.banking.ui;
 
 import com.p1g8.banking.exception.BankingException;
 import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.CustomerSummary;
 import com.p1g8.banking.model.Employee;
+import com.p1g8.banking.model.Log;
+import com.p1g8.banking.model.LogFilter;
 import com.p1g8.banking.model.NoteFilter;
 import com.p1g8.banking.model.Transaction;
 import com.p1g8.banking.service.AccountFreezeService;
 import com.p1g8.banking.service.AccountNoteService;
+import com.p1g8.banking.service.ActivityLogQueryService;
 import com.p1g8.banking.service.EmployeeAuthenticationService;
 import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.WireTransferService;
@@ -26,19 +30,22 @@ public class EmployeeConsole {
     private final WireTransferService wireTransferService;
     private final AccountFreezeService freezeService;
     private final AccountNoteService noteService;
+    private final ActivityLogQueryService logQueryService;
 
     public EmployeeConsole(ConsoleIO io,
                             EmployeeAuthenticationService authenticationService,
                             EmployeeCustomerLookupService lookupService,
                             WireTransferService wireTransferService,
                             AccountFreezeService freezeService,
-                            AccountNoteService noteService) {
+                            AccountNoteService noteService,
+                            ActivityLogQueryService logQueryService) {
         this.io = io;
         this.authenticationService = authenticationService;
         this.lookupService = lookupService;
         this.wireTransferService = wireTransferService;
         this.freezeService = freezeService;
         this.noteService = noteService;
+        this.logQueryService = logQueryService;
     }
 
     public void run() {
@@ -87,7 +94,10 @@ public class EmployeeConsole {
             io.print("9) View an account's notes");
             io.print("10) Search notes by tags");
             io.print("11) Filter notes by author or date");
-            io.print("12) Log out");
+            io.print("12) View accounts with open suspicious-activity flags");
+            io.print("13) View an account's activity log");
+            io.print("14) Filter activity logs");
+            io.print("15) Log out");
             int choice = io.readInt("Choose an option: ");
             try {
                 switch (choice) {
@@ -102,7 +112,10 @@ public class EmployeeConsole {
                     case 9 -> viewNotes(employee);
                     case 10 -> searchNotesByTags(employee);
                     case 11 -> filterNotes(employee);
-                    case 12 -> loggedOut = true;
+                    case 12 -> viewOpenSuspiciousFlags(employee);
+                    case 13 -> viewAccountActivityLog(employee);
+                    case 14 -> filterActivityLogs(employee);
+                    case 15 -> loggedOut = true;
                     default -> io.print("Please choose a number from the menu.");
                 }
             } catch (BankingException e) {
@@ -213,6 +226,62 @@ public class EmployeeConsole {
         }
         NoteFilter filter = new NoteFilter(accountId, authorId, null, false, from, toExclusive);
         printNotes(noteService.searchNotes(employee.getEmployeeId(), filter));
+    }
+
+    private void viewOpenSuspiciousFlags(Employee employee) {
+        List<Long> accountIds = noteService.getAccountsWithOpenSuspiciousFlags(employee.getEmployeeId());
+        if (accountIds.isEmpty()) {
+            io.print("No accounts have open suspicious-activity flags.");
+            return;
+        }
+        io.print("Accounts with open suspicious-activity flags:");
+        for (Long accountId : accountIds) {
+            io.print("Account " + accountId);
+        }
+    }
+
+    private void viewAccountActivityLog(Employee employee) {
+        long accountId = io.readLong("Account ID: ");
+        printLogs(logQueryService.getAccountLog(employee.getEmployeeId(), accountId));
+    }
+
+    private void filterActivityLogs(Employee employee) {
+        Long accountId = io.readOptionalLong("Account ID (blank for any): ");
+        Long actingEmployeeId = io.readOptionalLong("Employee ID (blank for any): ");
+        ActionType actionType = readOptionalActionType();
+        Instant from = null;
+        Instant toExclusive = null;
+        if (io.readYesNo("Filter by date range?")) {
+            from = io.readDate("From date");
+            toExclusive = io.readDate("To date, exclusive");
+        }
+        LogFilter filter = new LogFilter(accountId, actingEmployeeId, actionType, from, toExclusive);
+        printLogs(logQueryService.searchLogs(employee.getEmployeeId(), filter));
+    }
+
+    private ActionType readOptionalActionType() {
+        io.print("Action types: " + List.of(ActionType.values()));
+        String typed = io.readLine("Action type (blank for any): ");
+        if (typed.isBlank()) {
+            return null;
+        }
+        try {
+            return ActionType.valueOf(typed.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            io.print("Unknown action type; showing all types.");
+            return null;
+        }
+    }
+
+    private void printLogs(List<Log> logs) {
+        if (logs.isEmpty()) {
+            io.print("No matching activity.");
+            return;
+        }
+        for (Log log : logs) {
+            io.print("[" + log.getCreatedAt() + "] employee " + log.getEmployeeId() + " " + log.getActionType()
+                    + " account " + log.getAccountId() + ": " + log.getDetails());
+        }
     }
 
     private List<String> readTags(String prompt) {
