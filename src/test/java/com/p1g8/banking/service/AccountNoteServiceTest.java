@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -128,5 +129,20 @@ class AccountNoteServiceTest {
         when(transactionDao.findById(8L)).thenReturn(Optional.empty());
 
         assertThrows(ValidationException.class, () -> service.flagSuspiciousActivity(5L, 10L, "x", 8L));
+    }
+
+    @Test
+    void getNotesReturnsNewestFirst() {
+        AccountNote older = new AccountNote(10L, 5L, "old", List.of("general"), null, Instant.parse("2025-01-01T00:00:00Z"));
+        AccountNote newer = new AccountNote(10L, 5L, "new", List.of("general"), null, Instant.parse("2025-02-01T00:00:00Z"));
+        when(noteDao.findByAccountId(10L)).thenReturn(List.of(older, newer));
+
+        assertEquals(List.of(newer, older), service.getNotes(5L, 10L));
+    }
+
+    @Test
+    void getNotesRejectsNonEmployee() {
+        assertThrows(UnauthorizedAccessException.class, () -> service.getNotes(6L, 10L));
+        verify(noteDao, never()).findByAccountId(anyLong());
     }
 }
