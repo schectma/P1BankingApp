@@ -280,10 +280,11 @@ public class JdbcTransactionDao implements TransactionDao {
             WHERE id = ? AND customer_id = ? AND status = 'ACTIVE' AND balance >= ?
             RETURNING balance
             """;
+    // Destination may belong to another customer (US-14), so no customer_id check here
     String depositSql = """
             UPDATE bank_accounts
             SET balance = balance + ?
-            WHERE id = ? AND customer_id = ? AND status = 'ACTIVE'
+            WHERE id = ? AND status = 'ACTIVE'
             RETURNING balance
             """;
     String insertSql = """
@@ -383,25 +384,37 @@ public class JdbcTransactionDao implements TransactionDao {
             throw new IllegalArgumentException("filter cannot be null");
         }
 
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
             SELECT *
             FROM transactions
             WHERE account_id = ?
-            AND transaction_type = ?
-            AND created_at >= ?
-            AND created_at < ?
+            """);
+        if (filter.getType() != null) {
+            sql.append("AND transaction_type = ?\n");
+        }
+        if (filter.getFrom() != null) {
+            sql.append("AND created_at >= ? AND created_at < ?\n");
+        }
+        sql.append("""
             ORDER BY created_at DESC, id DESC
-            """;
+            """);
 
         List<Transaction> transactions = new ArrayList<>();
 
         try (Connection conn = connectionProvider.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)) {
+            PreparedStatement ps = conn.prepareStatement(sql.toString())) {
 
-            ps.setLong(1, filter.getAccountId());
-            ps.setString(2, filter.getType().name());
-            ps.setObject(3, filter.getFrom().atOffset(ZoneOffset.UTC));
-            ps.setObject(4, filter.getToExclusive().atOffset(ZoneOffset.UTC));
+            int parameterIndex = 1;
+            ps.setLong(parameterIndex++, filter.getAccountId());
+            if (filter.getType() != null) {
+                ps.setString(parameterIndex++, filter.getType().name());
+            }
+            if (filter.getFrom() != null) {
+                ps.setObject(parameterIndex++,
+                        filter.getFrom().atOffset(ZoneOffset.UTC));
+                ps.setObject(parameterIndex++,
+                        filter.getToExclusive().atOffset(ZoneOffset.UTC));
+            }
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

@@ -43,4 +43,9 @@ public class AccountNote {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    @Override
+    public String toString() {
+        return "[" + createdAt + "] employee " + employeeId + " " + tags + ": " + text;
+    }
 }

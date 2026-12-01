@@ -302,10 +302,13 @@ class TransactionServiceTest {
                 Instant.now()
         );
 
-        assertThrows(InvalidAccountStatusException.class,
+        InvalidAccountStatusException e = assertThrows(InvalidAccountStatusException.class,
                 () -> transactionService.withdraw(
                         10L, 1L, new BigDecimal("100.00")));
 
+        // US-26: clear frozen message
+        assertTrue(e.getMessage().contains("frozen"));
+        assertTrue(e.getMessage().contains("contact the bank"));
         assertFalse(transactionDao.withdrawCalled);
     }
 
