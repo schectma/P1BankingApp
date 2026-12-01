@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,17 @@ class AccountNoteServiceTest {
         assertEquals("Customer called", note.getText());
         assertEquals(5L, note.getEmployeeId());
         assertEquals(10L, note.getAccountId());
+    }
+
+    @Test
+    void addNoteWithoutTagDefaultsToGeneral() {
+        assertEquals(List.of("general"), service.addNote(5L, 10L, "text").getTags());
+    }
+
+    @Test
+    void addNoteStoresGivenTag() {
+        assertEquals(List.of("wire-transfer"),
+                service.addNote(5L, 10L, "text", "wire-transfer").getTags());
     }
 
     @Test
