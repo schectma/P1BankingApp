@@ -11,6 +11,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.p1g8.banking.config.ConnectionProvider;
@@ -20,6 +21,7 @@ import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.exception.DuplicateDataException;
 import com.p1g8.banking.model.Customer;
 
+@Tag("integration")
 public class JdbcCustomerDaoTest {
     
     private JdbcCustomerDao dao;

@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.p1g8.banking.config.ConnectionProvider;
@@ -24,6 +25,7 @@ import com.p1g8.banking.exception.InsufficientFundsException;
 import com.p1g8.banking.exception.InvalidAccountStatusException;
 import com.p1g8.banking.model.AccountStatus;
 
+@Tag("integration")
 class JdbcTransferDaoTest {
     private ConnectionProvider connectionProvider;
     private JdbcTransferDao dao;
