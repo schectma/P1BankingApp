@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.List;
 
 public class AccountNoteService {
+    static final String DEFAULT_TAG = "general";
+
     private final AccountDao accountDao;
     private final AccountNoteDao noteDao;
     private final EmployeeDao employeeDao;
@@ -22,8 +24,13 @@ public class AccountNoteService {
         this.employeeDao = employeeDao;
     }
 
-    //Add a text note to an account, according to US-27
+    //Add a text note to an account, according to US-27; untagged notes are "general"
     public AccountNote addNote(long employeeId, long accountId, String text) {
+        return addNote(employeeId, accountId, text, DEFAULT_TAG);
+    }
+
+    //Add a note categorized by a tag, according to US-28
+    public AccountNote addNote(long employeeId, long accountId, String text, String tag) {
         if (employeeId <= 0 || accountId <= 0) {
             throw new ValidationException("Invalid employee or account ID");
         }
@@ -36,6 +43,6 @@ public class AccountNoteService {
                 .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
         return noteDao.create(new AccountNote(accountId, employeeId, text.trim(),
-                List.of(), null, Instant.now()));
+                List.of(tag == null || tag.isBlank() ? DEFAULT_TAG : tag.trim()), null, Instant.now()));
     }
 }
