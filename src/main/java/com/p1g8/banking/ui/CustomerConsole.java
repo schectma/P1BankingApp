@@ -3,12 +3,17 @@ package com.p1g8.banking.ui;
 import com.p1g8.banking.exception.BankingException;
 import com.p1g8.banking.model.BankAccount;
 import com.p1g8.banking.model.Customer;
+import com.p1g8.banking.model.Transaction;
+import com.p1g8.banking.model.TransactionType;
 import com.p1g8.banking.service.AccountService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
+import com.p1g8.banking.service.CustomerProfileService;
 import com.p1g8.banking.service.CustomerRegistrationService;
+import com.p1g8.banking.service.TransactionHistoryService;
 import com.p1g8.banking.service.TransactionService;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 /** Console screens for the customer role: register, log in, and manage accounts. */
@@ -16,19 +21,25 @@ public class CustomerConsole {
     private final ConsoleIO io;
     private final CustomerRegistrationService registrationService;
     private final CustomerAuthenticationService authenticationService;
+    private final CustomerProfileService profileService;
     private final AccountService accountService;
     private final TransactionService transactionService;
+    private final TransactionHistoryService transactionHistoryService;
 
     public CustomerConsole(ConsoleIO io,
                             CustomerRegistrationService registrationService,
                             CustomerAuthenticationService authenticationService,
+                            CustomerProfileService profileService,
                             AccountService accountService,
-                            TransactionService transactionService) {
+                            TransactionService transactionService,
+                            TransactionHistoryService transactionHistoryService) {
         this.io = io;
         this.registrationService = registrationService;
         this.authenticationService = authenticationService;
+        this.profileService = profileService;
         this.accountService = accountService;
         this.transactionService = transactionService;
+        this.transactionHistoryService = transactionHistoryService;
     }
 
     public void run() {
@@ -89,7 +100,10 @@ public class CustomerConsole {
             io.print("6) Deposit");
             io.print("7) Withdraw");
             io.print("8) Transfer to another account");
-            io.print("9) Log out");
+            io.print("9) View transaction history");
+            io.print("10) Update username");
+            io.print("11) Update password");
+            io.print("12) Log out");
             int choice = io.readInt("Choose an option: ");
             try {
                 switch (choice) {
@@ -101,7 +115,10 @@ public class CustomerConsole {
                     case 6 -> deposit(customer);
                     case 7 -> withdraw(customer);
                     case 8 -> transfer(customer);
-                    case 9 -> loggedOut = true;
+                    case 9 -> viewTransactionHistory(customer);
+                    case 10 -> updateUsername(customer);
+                    case 11 -> updatePassword(customer);
+                    case 12 -> loggedOut = true;
                     default -> io.print("Please choose a number from the menu.");
                 }
             } catch (BankingException e) {
@@ -161,6 +178,67 @@ public class CustomerConsole {
         BigDecimal amount = io.readAmount("Transfer amount: ");
         transactionService.transfer(customer.getCustomerId(), sourceAccountId, destinationAccountId, amount);
         io.print("Transferred $" + amount + ".");
+    }
+
+    private void viewTransactionHistory(Customer customer) {
+        long accountId = io.readLong("Account ID: ");
+        boolean filter = io.readYesNo("Filter by type or date range?");
+
+        List<Transaction> transactions;
+        if (!filter) {
+            transactions = transactionHistoryService.getTransactionHistory(
+                    customer.getCustomerId(), accountId);
+        } else {
+            TransactionType type = readOptionalTransactionType();
+            Instant from = null;
+            Instant toExclusive = null;
+            if (io.readYesNo("Filter by date range?")) {
+                from = io.readDate("From date");
+                toExclusive = io.readDate("To date, exclusive");
+            }
+            transactions = transactionHistoryService.filterTransactionHistory(
+                    customer.getCustomerId(), accountId, type, from, toExclusive);
+        }
+
+        if (transactions.isEmpty()) {
+            io.print("No matching transactions.");
+            return;
+        }
+        for (Transaction transaction : transactions) {
+            printTransaction(transaction);
+        }
+    }
+
+    private TransactionType readOptionalTransactionType() {
+        io.print("Transaction types: " + List.of(TransactionType.values()));
+        String typed = io.readLine("Type to filter by (blank for any): ");
+        if (typed.isBlank()) {
+            return null;
+        }
+        try {
+            return TransactionType.valueOf(typed.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            io.print("Unknown type; showing all types.");
+            return null;
+        }
+    }
+
+    private void printTransaction(Transaction transaction) {
+        io.print("ID " + transaction.getTransactionId() + " [" + transaction.getCreatedAt() + "] "
+                + transaction.getType() + " $" + transaction.getAmount()
+                + " -> balance $" + transaction.getResultingBalance());
+    }
+
+    private void updateUsername(Customer customer) {
+        String username = io.readNonBlank("New username: ");
+        boolean updated = profileService.updateUsername(customer.getCustomerId(), username);
+        io.print(updated ? "Username updated." : "Could not update username.");
+    }
+
+    private void updatePassword(Customer customer) {
+        String password = io.readNonBlank("New password: ");
+        boolean updated = profileService.updatePassword(customer.getCustomerId(), password);
+        io.print(updated ? "Password updated." : "Could not update password.");
     }
 
     private void printAccount(BankAccount account) {
