@@ -1,12 +1,17 @@
 package com.p1g8.banking.ui;
 
+import com.p1g8.banking.exception.BankingException;
+import com.p1g8.banking.model.Customer;
+import com.p1g8.banking.service.CustomerRegistrationService;
 import java.util.Scanner;
 
 public class MainMenu {
     private final Scanner scanner;
+    private final CustomerRegistrationService registrationService;
 
-    public MainMenu(Scanner scanner) {
+    public MainMenu(Scanner scanner, CustomerRegistrationService registrationService) {
         this.scanner = scanner;
+        this.registrationService = registrationService;
     }
     public void show(){
         while (true){
@@ -23,7 +28,7 @@ public class MainMenu {
 
             switch(choice){
                 case "1":
-                    System.out.println("Customer Registration");
+                    registerCustomer();
                     break;
                 case "2":
                     System.out.println("Customer Login");
@@ -37,6 +42,33 @@ public class MainMenu {
                 default:
                     System.out.println("Invalid option. Please try again.");
             }
+        }
+    }
+
+    //Customer registration according to US-01
+    public void registerCustomer() {
+        System.out.println("\n---- Customer Registration ----");
+
+        System.out.println("First name: ");
+        String firstName = scanner.nextLine();
+
+        System.out.println("Last name: ");
+        String lastName = scanner.nextLine();
+
+        System.out.println("Username: ");
+        String userName = scanner.nextLine();
+
+        System.out.println("Password: ");
+        String password = scanner.nextLine();
+
+        try {
+            Customer customer = registrationService.register(firstName, lastName, userName, password);
+
+            System.out.println("Registration successful! ");
+            System.out.println("Customer ID: " + customer.getCustomerId());
+
+        } catch (BankingException e) {
+            System.out.println("Registration failed: " + e.getMessage());
         }
     }
 }

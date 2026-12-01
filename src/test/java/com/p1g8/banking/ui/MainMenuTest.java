@@ -1,5 +1,9 @@
 package com.p1g8.banking.ui;
 
+import com.p1g8.banking.dao.CustomerDao;
+import com.p1g8.banking.model.Customer;
+import com.p1g8.banking.service.CustomerRegistrationService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -7,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,11 +22,19 @@ class MainMenuTest {
     private ByteArrayOutputStream outputStream;
     private PrintStream originalOut;
 
+    private FakeCustomerDao customerDao;
+    private CustomerRegistrationService registrationService;
+
     @BeforeEach
     void setUp() {
         originalOut = System.out;
         outputStream = new ByteArrayOutputStream();
         System.setOut(new PrintStream(outputStream));
+
+        customerDao = new FakeCustomerDao();
+
+        registrationService =
+                new CustomerRegistrationService(customerDao);
     }
 
     @AfterEach
@@ -35,7 +49,10 @@ class MainMenuTest {
                 new ByteArrayInputStream(input.getBytes());
 
         try (Scanner scanner = new Scanner(inputStream)) {
-            MainMenu mainMenu = new MainMenu(scanner);
+
+            MainMenu mainMenu =
+                    new MainMenu(scanner, registrationService);
+
             mainMenu.show();
         }
 
@@ -59,10 +76,14 @@ class MainMenuTest {
     @Test
     void shouldSelectCustomerRegistration() {
 
-        String output = runMenu("1\n0\n");
+        String output = runMenu(
+                "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
 
-        assertTrue(output.contains(
-                "Select an option: Customer Registration"));
+        assertTrue(output.contains("--- Customer Registration ---"));
+        assertTrue(output.contains("First name:"));
+        assertTrue(output.contains("Last name:"));
+        assertTrue(output.contains("Username:"));
+        assertTrue(output.contains("Password:"));
     }
 
     // Test 3: Customer login option
@@ -151,5 +172,244 @@ class MainMenuTest {
 
         assertTrue(output.contains(
                 "Thank you for using our banking application."));
+    }
+
+    // ==========================================
+    // Customer Registration Tests - US-01
+    // ==========================================
+
+    // Test 11: Successful customer registration
+    @Test
+    void shouldRegisterCustomerSuccessfully() {
+
+        String output = runMenu(
+                "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration successful!"));
+        assertTrue(output.contains("Customer ID: 1"));
+
+        assertNotNull(customerDao.savedCustomer);
+
+        assertEquals("John",
+                customerDao.savedCustomer.getFirstName());
+
+        assertEquals("Smith",
+                customerDao.savedCustomer.getLastName());
+
+        assertEquals("john123",
+                customerDao.savedCustomer.getUsername());
+
+        assertEquals(1, customerDao.createCount);
+    }
+
+    // Test 12: Register customer with hashed password
+    @Test
+    void shouldRegisterCustomerWithHashedPassword() {
+
+        runMenu(
+                "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
+
+        assertNotNull(customerDao.savedCustomer);
+
+        assertNotNull(
+                customerDao.savedCustomer.getPasswordHash());
+
+        assertNotEquals(
+                "Password123",
+                customerDao.savedCustomer.getPasswordHash());
+    }
+
+    // Test 13: Reject duplicate username
+    @Test
+    void shouldRejectDuplicateUsername() {
+
+        customerDao.savedCustomer = new Customer(
+                1L,
+                "Existing",
+                "Customer",
+                "john123",
+                "hashedPassword"
+        );
+
+        String output = runMenu(
+                "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration failed:"));
+
+        assertTrue(output.contains(
+                "Username is already registered"));
+
+        assertFalse(output.contains("Registration successful!"));
+
+        assertEquals(0, customerDao.createCount);
+    }
+
+    // Test 14: Reject blank first name
+    @Test
+    void shouldRejectBlankFirstName() {
+
+        String output = runMenu(
+                "1\n\nSmith\njohn123\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration failed:"));
+
+        assertTrue(output.contains(
+                "First name must not be blank"));
+
+        assertNull(customerDao.savedCustomer);
+        assertEquals(0, customerDao.createCount);
+    }
+
+    // Test 15: Reject blank last name
+    @Test
+    void shouldRejectBlankLastName() {
+
+        String output = runMenu(
+                "1\nJohn\n\njohn123\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration failed:"));
+
+        assertTrue(output.contains(
+                "Last name must not be blank"));
+
+        assertNull(customerDao.savedCustomer);
+        assertEquals(0, customerDao.createCount);
+    }
+
+    // Test 16: Reject blank username
+    @Test
+    void shouldRejectBlankUsername() {
+
+        String output = runMenu(
+                "1\nJohn\nSmith\n\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration failed:"));
+
+        assertTrue(output.contains(
+                "Username must not be blank"));
+
+        assertNull(customerDao.savedCustomer);
+        assertEquals(0, customerDao.createCount);
+    }
+
+    // Test 17: Reject blank password
+    @Test
+    void shouldRejectBlankPassword() {
+
+        String output = runMenu(
+                "1\nJohn\nSmith\njohn123\n\n0\n");
+
+        assertTrue(output.contains("Registration failed:"));
+
+        assertTrue(output.contains(
+                "Password must not be blank"));
+
+        assertNull(customerDao.savedCustomer);
+        assertEquals(0, customerDao.createCount);
+    }
+
+    // Test 18: Return to main menu after registration
+    @Test
+    void shouldReturnToMenuAfterRegistration() {
+
+        String output = runMenu(
+                "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration successful!"));
+
+        assertTrue(output.contains(
+                "Thank you for using our banking application."));
+
+        assertTrue(
+                output.lastIndexOf("BANKING APPLICATION")
+                        > output.indexOf("Registration successful!")
+        );
+    }
+
+    // Test 19: Continue after failed registration
+    @Test
+    void shouldContinueAfterRegistrationFailure() {
+
+        String output = runMenu(
+                "1\n\nSmith\njohn123\nPassword123\n"
+                        + "1\nJohn\nSmith\njohn123\nPassword123\n0\n");
+
+        assertTrue(output.contains("Registration failed:"));
+
+        assertTrue(output.contains("Registration successful!"));
+
+        assertNotNull(customerDao.savedCustomer);
+
+        assertEquals(1, customerDao.createCount);
+    }
+
+    // ==========================================
+    // Fake CustomerDao for unit testing
+    // ==========================================
+
+    private static class FakeCustomerDao implements CustomerDao {
+
+        private Customer savedCustomer;
+        private int createCount;
+
+        @Override
+        public Customer create(Customer customer) {
+
+            createCount++;
+
+            savedCustomer = new Customer(
+                    1L,
+                    customer.getFirstName(),
+                    customer.getLastName(),
+                    customer.getUsername(),
+                    customer.getPasswordHash()
+            );
+
+            return savedCustomer;
+        }
+
+        @Override
+        public Optional<Customer> findById(long customerId) {
+
+            if (savedCustomer != null
+                    && savedCustomer.getCustomerId() == customerId) {
+
+                return Optional.of(savedCustomer);
+            }
+
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Customer> findByUsername(String username) {
+
+            if (savedCustomer != null
+                    && savedCustomer.getUsername().equals(username)) {
+
+                return Optional.of(savedCustomer);
+            }
+
+            return Optional.empty();
+        }
+
+        @Override
+        public List<Customer> searchByName(String name) {
+
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean updateUsername(
+                long customerId, String username) {
+
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean updatePassword(
+                long customerId, String passwordHash) {
+
+            throw new UnsupportedOperationException();
+        }
     }
 }
