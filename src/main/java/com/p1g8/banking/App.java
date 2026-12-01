@@ -8,10 +8,13 @@ import com.p1g8.banking.service.AccountService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
 import com.p1g8.banking.service.CustomerProfileService;
 import com.p1g8.banking.service.CustomerRegistrationService;
+import com.p1g8.banking.service.EmployeeAuthenticationService;
+import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.TransactionHistoryService;
 import com.p1g8.banking.service.TransactionService;
 import com.p1g8.banking.ui.ConsoleIO;
 import com.p1g8.banking.ui.CustomerConsole;
+import com.p1g8.banking.ui.EmployeeConsole;
 
 public class App {
     public static void main(String[] args) {
@@ -31,23 +34,34 @@ public class App {
                     new TransactionService(daoFactory.getAccountDao(), daoFactory.getTransactionDao()),
                     new TransactionHistoryService(accountService, daoFactory.getTransactionDao()));
 
-            runMainMenu(io, customerConsole);
+            EmployeeConsole employeeConsole = new EmployeeConsole(
+                    io,
+                    new EmployeeAuthenticationService(daoFactory.getEmployeeDao()),
+                    new EmployeeCustomerLookupService(
+                            daoFactory.getEmployeeDao(),
+                            daoFactory.getCustomerDao(),
+                            daoFactory.getAccountDao(),
+                            daoFactory.getTransactionDao()));
+
+            runMainMenu(io, customerConsole, employeeConsole);
         }
     }
 
-    private static void runMainMenu(ConsoleIO io, CustomerConsole customerConsole) {
+    private static void runMainMenu(ConsoleIO io, CustomerConsole customerConsole, EmployeeConsole employeeConsole) {
         io.print("Welcome to the P1 Banking App.");
         boolean running = true;
         while (running) {
             io.print("");
             io.print("-- Main Menu --");
             io.print("1) Customer");
-            io.print("2) Exit");
+            io.print("2) Employee");
+            io.print("3) Exit");
             int choice = io.readInt("Choose an option: ");
             switch (choice) {
                 case 1 -> customerConsole.run();
-                case 2 -> running = false;
-                default -> io.print("Please choose 1 or 2.");
+                case 2 -> employeeConsole.run();
+                case 3 -> running = false;
+                default -> io.print("Please choose 1, 2, or 3.");
             }
         }
         io.print("Goodbye.");
