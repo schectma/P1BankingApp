@@ -221,4 +221,26 @@ class AccountNoteServiceTest {
 
         assertEquals(List.of("fraud-review", "general"), service.getTagsInUse(5L));
     }
+
+    private AccountNote tagged(long accountId, String tag, String at) {
+        return new AccountNote(accountId, 5L, "n", List.of(tag), null, Instant.parse(at));
+    }
+
+    @Test
+    void openFlagsExcludeAccountsResolvedAfterLastFlag() {
+        when(noteDao.findByFilter(any(NoteFilter.class))).thenReturn(List.of(
+                tagged(1L, "suspicious-activity", "2025-01-01T00:00:00Z"),
+                tagged(1L, "resolved", "2025-01-02T00:00:00Z"),
+                tagged(2L, "suspicious-activity", "2025-01-01T00:00:00Z"),
+                tagged(3L, "suspicious-activity", "2025-01-01T00:00:00Z"),
+                tagged(3L, "resolved", "2025-01-02T00:00:00Z"),
+                tagged(3L, "suspicious-activity", "2025-01-03T00:00:00Z")));
+
+        assertEquals(List.of(2L, 3L), service.getAccountsWithOpenSuspiciousFlags(5L));
+    }
+
+    @Test
+    void openFlagsRejectNonEmployee() {
+        assertThrows(UnauthorizedAccessException.class, () -> service.getAccountsWithOpenSuspiciousFlags(6L));
+    }
 }

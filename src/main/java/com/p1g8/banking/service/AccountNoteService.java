@@ -15,13 +15,16 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 public class AccountNoteService {
     static final String DEFAULT_TAG = "general";
     static final String SUSPICIOUS_TAG = "suspicious-activity";
+    static final String RESOLVED_TAG = "resolved";
     private static final List<String> SUGGESTED_TAGS =
             List.of(DEFAULT_TAG, "wire-transfer", SUSPICIOUS_TAG, "customer-contact");
 
@@ -117,6 +120,35 @@ public class AccountNoteService {
             tags.addAll(note.getTags());
         }
         return new ArrayList<>(tags);
+    }
+
+    //Accounts with a suspicious-activity note and no later "resolved" note, according to US-37
+    public List<Long> getAccountsWithOpenSuspiciousFlags(long employeeId) {
+        requireEmployee(employeeId);
+        Map<Long, Instant> lastFlagged = new HashMap<>();
+        Map<Long, Instant> lastResolved = new HashMap<>();
+        NoteFilter filter = new NoteFilter(null, null, List.of(SUSPICIOUS_TAG, RESOLVED_TAG), false, null, null);
+        for (AccountNote note : noteDao.findByFilter(filter)) {
+            if (note.getTags().contains(SUSPICIOUS_TAG)) {
+                lastFlagged.merge(note.getAccountId(), note.getCreatedAt(), this::later);
+            }
+            if (note.getTags().contains(RESOLVED_TAG)) {
+                lastResolved.merge(note.getAccountId(), note.getCreatedAt(), this::later);
+            }
+        }
+        List<Long> open = new ArrayList<>();
+        for (Map.Entry<Long, Instant> flagged : lastFlagged.entrySet()) {
+            Instant resolved = lastResolved.get(flagged.getKey());
+            if (resolved == null || !resolved.isAfter(flagged.getValue())) {
+                open.add(flagged.getKey());
+            }
+        }
+        Collections.sort(open);
+        return open;
+    }
+
+    private Instant later(Instant a, Instant b) {
+        return a.isAfter(b) ? a : b;
     }
 
     private List<AccountNote> newestFirst(List<AccountNote> found) {
