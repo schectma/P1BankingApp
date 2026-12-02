@@ -8,11 +8,13 @@ import java.util.List;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
+import com.mongodb.MongoException;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
 import com.p1g8.banking.dao.LogDao;
+import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Log;
 import com.p1g8.banking.model.LogFilter;
@@ -71,60 +73,27 @@ public class MongoLogDao implements LogDao {
 
     @Override
     public Log create(Log log) {
-        collection.insertOne(toDocument(log));
-        return log;
+        try {
+            collection.insertOne(toDocument(log));
+            return log;
+        } catch (MongoException e) {
+            throw new DataAccessException("Failed to create activity log", e);
+        }
     }
 
     @Override
     public List<Log> findByAccountId(long accountId) {
-
-        List<Log> logs = new ArrayList<>();
-
-        FindIterable<Document> documents =
-            collection.find(Filters.eq(
-                "accountId",
-                accountId));
-
-        for (Document document : documents) {
-            logs.add(fromDocument(document));
-        }
-
-        return logs;
+        return findAll(Filters.eq("accountId", accountId));
     }
 
     @Override
     public List<Log> findByEmployeeId(long employeeId) {
-
-        List<Log> logs = new ArrayList<>();
-
-        FindIterable<Document> documents =
-            collection.find(Filters.eq(
-                "employeeId",
-                employeeId));
-
-        for (Document document : documents) {
-            logs.add(fromDocument(document));
-        }
-
-        return logs;
+        return findAll(Filters.eq("employeeId", employeeId));
     }
-
 
     @Override
     public List<Log> findByActionType(ActionType type) {
-
-        List<Log> logs = new ArrayList<>();
-
-        FindIterable<Document> documents =
-            collection.find(Filters.eq(
-                "actionType",
-                type.name()));
-
-        for (Document document : documents) {
-            logs.add(fromDocument(document));
-        }
-
-        return logs;
+        return findAll(Filters.eq("actionType", type.name()));
     }
 
     @Override
@@ -132,22 +101,9 @@ public class MongoLogDao implements LogDao {
         Instant start,
         Instant end) {
 
-        List<Log> logs = new ArrayList<>();
-
-        FindIterable<Document> documents =
-            collection.find(Filters.and(
-                Filters.gte(
-                    "createdAt",
-                    Date.from(start)),
-                Filters.lt(
-                    "createdAt",
-                    Date.from(end))));
-
-        for (Document document : documents) {
-            logs.add(fromDocument(document));
-        }
-
-        return logs;
+        return findAll(Filters.and(
+            Filters.gte("createdAt", Date.from(start)),
+            Filters.lt("createdAt", Date.from(end))));
     }
 
     @Override
@@ -173,10 +129,19 @@ public class MongoLogDao implements LogDao {
         Bson query = criteria.isEmpty()
             ? new Document()
             : Filters.and(criteria);
-        List<Log> logs = new ArrayList<>();
-        for (Document document : collection.find(query)) {
-            logs.add(fromDocument(document));
+        return findAll(query);
+    }
+
+    private List<Log> findAll(Bson query) {
+        try {
+            List<Log> logs = new ArrayList<>();
+            FindIterable<Document> documents = collection.find(query);
+            for (Document document : documents) {
+                logs.add(fromDocument(document));
+            }
+            return logs;
+        } catch (MongoException e) {
+            throw new DataAccessException("Failed to read activity logs", e);
         }
-        return logs;
     }
 }
