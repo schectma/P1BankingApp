@@ -2,8 +2,10 @@ package com.p1g8.banking.dao.mongo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,10 +21,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.mongodb.MongoClientSettings;
+import com.mongodb.MongoException;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoCursor;
 import com.mongodb.client.MongoDatabase;
+import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.model.ActionType;
 import com.p1g8.banking.model.Log;
 import com.p1g8.banking.model.LogFilter;
@@ -144,6 +148,30 @@ class MongoLogDaoTest {
 
         assertTrue(logs.stream()
             .anyMatch(log -> "filtered match".equals(log.getDetails())));
+    }
+
+    @Test
+    void createWrapsMongoExceptionAsDataAccessException() {
+        Log log = new Log(
+            10L, 20L, 30L, ActionType.NOTE, "test log", Instant.now());
+        MongoException mongoException = new MongoException("write failed");
+        doThrow(mongoException).when(collection).insertOne(any(Document.class));
+
+        DataAccessException thrown = assertThrows(
+            DataAccessException.class, () -> dao.create(log));
+
+        assertSame(mongoException, thrown.getCause());
+    }
+
+    @Test
+    void findByAccountIdWrapsMongoExceptionAsDataAccessException() {
+        MongoException mongoException = new MongoException("read failed");
+        when(collection.find(any(Bson.class))).thenThrow(mongoException);
+
+        DataAccessException thrown = assertThrows(
+            DataAccessException.class, () -> dao.findByAccountId(42L));
+
+        assertSame(mongoException, thrown.getCause());
     }
 
     private void returnDocument(Document document) {
