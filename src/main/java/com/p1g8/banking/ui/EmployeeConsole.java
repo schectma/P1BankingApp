@@ -16,7 +16,7 @@ import com.p1g8.banking.service.ActivityLogQueryService;
 import com.p1g8.banking.service.EmployeeAuthenticationService;
 import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.WireTransferService;
-
+import com.p1g8.banking.exception.PostTransactionException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Arrays;
@@ -118,6 +118,14 @@ public class EmployeeConsole {
                     case 15 -> loggedOut = true;
                     default -> io.print("Please choose a number from the menu.");
                 }
+            } catch (PostTransactionException e) {
+                io.print("Warning: " + e.getMessage());
+
+                for (Throwable suppressed : e.getSuppressed()) {
+                    io.print("Additional warning: " + suppressed.getMessage());
+                }
+
+                io.print("Do not repeat the completed action.");
             } catch (BankingException e) {
                 io.print("Could not complete that action: " + e.getMessage());
             }
