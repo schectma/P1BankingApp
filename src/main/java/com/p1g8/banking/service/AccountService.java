@@ -89,6 +89,9 @@ public class AccountService {
     //Close an eligible account - based on US-9
     public void closeAccount(long customerId, long accountId){
         BankAccount account = getCustomerAccount(customerId, accountId);
+        if(account.status() == AccountStatus.FROZEN){
+            throw new ValidationException("This account is frozen. Please contact the bank.");
+        }
         if(account.status() != AccountStatus.ACTIVE){
             throw new ValidationException("Only active accounts can be closed. ");
         }
