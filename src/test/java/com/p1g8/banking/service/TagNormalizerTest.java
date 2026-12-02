@@ -18,6 +18,17 @@ class TagNormalizerTest {
     }
 
     @Test
+    void trimsLowercasesAndHyphenatesCustomerRequest() {
+        assertEquals("customer-request", TagNormalizer.normalize(" Customer Request "));
+    }
+
+    @Test
+    void normalizeAllCollapsesDifferentSpellingsOfTheSameTag() {
+        assertEquals(List.of("customer-request"),
+                TagNormalizer.normalizeAll(Arrays.asList(" Customer Request ", "customer_request", "CUSTOMER-REQUEST")));
+    }
+
+    @Test
     void blankBecomesNull() {
         assertNull(TagNormalizer.normalize(null));
         assertNull(TagNormalizer.normalize("   "));
