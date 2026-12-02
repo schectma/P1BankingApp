@@ -1,3 +1,10 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
   test:
     runs-on: ubuntu-latest
     services:
@@ -17,7 +24,7 @@
           distribution: temurin
           java-version: '17'
           cache: maven
-      
+
       - name: Run all tests (including MongoDB)
         run: mvn -B clean test -Dmongo.integration=true
         env:
