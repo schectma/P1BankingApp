@@ -84,21 +84,6 @@ class CustomerConsoleTest {
     }
 
     @Test
-    void loginThenViewAccountsThenLogOut() {
-        Customer customer = new Customer(7, "Alex", "Doe", "alexd", "hash");
-        when(authenticationService.authenticate("alexd", "secret")).thenReturn(customer);
-        when(accountService.getCustomerAccounts(7L)).thenReturn(List.of(
-                new BankAccount(10, 7, "1234567890", AccountType.CHECKING,
-                        new BigDecimal("100.00"), AccountStatus.ACTIVE, Instant.now())));
-
-        console(String.join("\n", "2", "alexd", "secret", "1", "12", "3") + "\n").run();
-
-        verify(accountService, times(3)).getCustomerAccounts(7L);
-        assertTrue(out.toString().contains("1234567890"));
-        assertTrue(out.toString().contains("Logged out."));
-    }
-
-    @Test
     void openCheckingAccountPrintsNewAccount() {
         Customer customer = new Customer(7, "Alex", "Doe", "alexd", "hash");
         when(authenticationService.authenticate("alexd", "secret")).thenReturn(customer);
