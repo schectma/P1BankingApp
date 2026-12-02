@@ -21,4 +21,4 @@
       - name: Run all tests (including MongoDB)
         run: mvn -B clean test -Dmongo.integration=true
         env:
-          MONGODB_URI: mongodb://localhost:27017
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
