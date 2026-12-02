@@ -7,11 +7,8 @@ import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.exception.InvalidAccountStatusException;
 import com.p1g8.banking.exception.ValidationException;
-import com.p1g8.banking.model.AccountNote;
-import com.p1g8.banking.model.AccountStatus;
-import com.p1g8.banking.model.ActionType;
-import com.p1g8.banking.model.BankAccount;
-
+import com.p1g8.banking.exception.PostTransactionException;
+import com.p1g8.banking.model.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -58,24 +55,42 @@ public class WireTransferService {
         }
         transferDao.transfer(sourceAccountId, destinationAccountId, amount);
 
-        // US-46: a note or log failure must not undo the completed transfer, but must be reported
+        // US-46: Report secondary failures without undoing the transfer.
         DataAccessException failure = null;
+
         try {
-            noteDao.create(new AccountNote(sourceAccountId, employeeId, note.trim(),
-                    List.of("wire-transfer"), null, Instant.now()));
+            noteDao.create(new AccountNote(sourceAccountId, employeeId,
+                    note.trim(), List.of("wire-transfer"), null, Instant.now()));
         } catch (RuntimeException e) {
-            failure = new DataAccessException("Transfer completed but the note could not be saved", e);
+            failure = new PostTransactionException(
+                    "Transfer completed but the note could not be saved", e);
         }
+
+        // Save source account activity log.
         try {
             activityLog.record(employeeId, sourceAccountId, ActionType.TRANSFER,
                     "Wire transfer of " + amount + " to account " + destinationAccountId);
+        } catch (DataAccessException e) {
+            if (failure == null) {
+                failure = new PostTransactionException("Transfer completed but the source account activity log could not be saved", e);
+            } else {
+                failure.addSuppressed(e);
+            }
+        }
+
+        // Save destination account activity log independently.
+        try {
             activityLog.record(employeeId, destinationAccountId, ActionType.TRANSFER,
                     "Wire transfer of " + amount + " from account " + sourceAccountId);
         } catch (DataAccessException e) {
             if (failure == null) {
-                failure = e;
+                failure = new PostTransactionException("Transfer completed but the destination account activity log could not be saved", e);
+            } else {
+                failure.addSuppressed(e);
             }
         }
+
+        // Report failure after attempting all secondary writes.
         if (failure != null) {
             throw failure;
         }
