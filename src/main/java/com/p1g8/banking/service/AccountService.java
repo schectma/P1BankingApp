@@ -2,7 +2,6 @@ package com.p1g8.banking.service;
 
 import com.p1g8.banking.dao.AccountDao;
 import com.p1g8.banking.exception.AccountNotFoundException;
-import com.p1g8.banking.exception.InvalidAccountStatusException;
 import com.p1g8.banking.exception.UnauthorizedAccessException;
 import com.p1g8.banking.exception.ValidationException;
 import com.p1g8.banking.model.AccountStatus;
@@ -91,7 +90,7 @@ public class AccountService {
     public void closeAccount(long customerId, long accountId){
         BankAccount account = getCustomerAccount(customerId, accountId);
         if(account.status() == AccountStatus.FROZEN){
-            throw new InvalidAccountStatusException("This account is frozen. Please contact the bank.");
+            throw new ValidationException("This account is frozen. Please contact the bank.");
         }
         if(account.status() != AccountStatus.ACTIVE){
             throw new ValidationException("Only active accounts can be closed. ");
