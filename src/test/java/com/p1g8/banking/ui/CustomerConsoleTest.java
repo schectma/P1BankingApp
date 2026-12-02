@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -92,7 +93,7 @@ class CustomerConsoleTest {
 
         console(String.join("\n", "2", "alexd", "secret", "1", "12", "3") + "\n").run();
 
-        verify(accountService).getCustomerAccounts(7L);
+        verify(accountService, times(3)).getCustomerAccounts(7L);
         assertTrue(out.toString().contains("1234567890"));
         assertTrue(out.toString().contains("Logged out."));
     }
