@@ -6,6 +6,7 @@ import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.exception.InvalidAccountStatusException;
 import com.p1g8.banking.exception.ValidationException;
+import com.p1g8.banking.exception.PostTransactionException;
 import com.p1g8.banking.model.AccountNote;
 import com.p1g8.banking.model.AccountStatus;
 import com.p1g8.banking.model.ActionType;
@@ -39,7 +40,13 @@ public class AccountFreezeService {
         if (!accountDao.updateStatus(accountId, AccountStatus.FROZEN)) {
             throw new ValidationException("Unable to freeze account");
         }
-        activityLog.record(employeeId, accountId, ActionType.FREEZE, "Account frozen");
+        try {
+            activityLog.record(employeeId, accountId,
+                    ActionType.FREEZE, "Account frozen");
+        } catch (DataAccessException e) {
+            throw new PostTransactionException(
+                    "Account frozen but the activity log could not be saved", e);
+        }
     }
 
     //Unfreeze a reviewed account with a required outcome note, according to US 25
@@ -65,13 +72,15 @@ public class AccountFreezeService {
             noteDao.create(new AccountNote(accountId, employeeId, note.trim(),
                     List.of("general"), null, Instant.now()));
         } catch (RuntimeException e) {
-            failure = new DataAccessException("Account unfrozen but the note could not be saved", e);
+            failure = new PostTransactionException("Account unfrozen but the note could not be saved", e);
         }
         try {
             activityLog.record(employeeId, accountId, ActionType.UNFREEZE, "Account unfrozen");
         } catch (DataAccessException e) {
             if (failure == null) {
-                failure = e;
+                failure = new PostTransactionException("Account unfrozen but the activity log could not be saved", e);
+            } else {
+                failure.addSuppressed(e);
             }
         }
         if (failure != null) {

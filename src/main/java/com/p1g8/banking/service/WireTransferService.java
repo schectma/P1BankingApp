@@ -7,6 +7,7 @@ import com.p1g8.banking.exception.AccountNotFoundException;
 import com.p1g8.banking.exception.DataAccessException;
 import com.p1g8.banking.exception.InvalidAccountStatusException;
 import com.p1g8.banking.exception.ValidationException;
+import com.p1g8.banking.exception.PostTransactionException;
 import com.p1g8.banking.model.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -61,7 +62,7 @@ public class WireTransferService {
             noteDao.create(new AccountNote(sourceAccountId, employeeId,
                     note.trim(), List.of("wire-transfer"), null, Instant.now()));
         } catch (RuntimeException e) {
-            failure = new DataAccessException(
+            failure = new PostTransactionException(
                     "Transfer completed but the note could not be saved", e);
         }
 
@@ -71,7 +72,9 @@ public class WireTransferService {
                     "Wire transfer of " + amount + " to account " + destinationAccountId);
         } catch (DataAccessException e) {
             if (failure == null) {
-                failure = e;
+                failure = new PostTransactionException("Transfer completed but the source account activity log could not be saved", e);
+            } else {
+                failure.addSuppressed(e);
             }
         }
 
@@ -81,7 +84,9 @@ public class WireTransferService {
                     "Wire transfer of " + amount + " from account " + sourceAccountId);
         } catch (DataAccessException e) {
             if (failure == null) {
-                failure = e;
+                failure = new PostTransactionException("Transfer completed but the destination account activity log could not be saved", e);
+            } else {
+                failure.addSuppressed(e);
             }
         }
 

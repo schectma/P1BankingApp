@@ -21,6 +21,10 @@ import com.p1g8.banking.service.ActivityLogQueryService;
 import com.p1g8.banking.service.EmployeeAuthenticationService;
 import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.WireTransferService;
+import com.p1g8.banking.exception.PostTransactionException;
+import com.p1g8.banking.exception.DataAccessException;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
@@ -312,5 +316,105 @@ class EmployeeConsoleTest {
         assertEquals(null, filter.getEmployeeId());
         assertEquals(null, filter.getActionType());
         assertEquals(null, filter.getFrom());
+    }
+    // US-46: Report secondary failure without suggesting the transfer failed.
+    @Test
+    void wireTransferNoteFailureShowsCompletedActionWarning() {
+        doThrow(new PostTransactionException(
+                "Transfer completed but the note could not be saved",
+                new RuntimeException("MongoDB unavailable")))
+                .when(wireTransferService).wireTransfer(
+                        3L, 20L, 21L, new BigDecimal("100.00"),
+                        "Customer request");
+
+        runLoggedIn("4", "20", "21", "100.00", "Customer request");
+
+        String output = out.toString();
+
+        assertTrue(output.contains(
+                "Warning: Transfer completed but the note could not be saved"));
+        assertTrue(output.contains(
+                "Do not repeat the completed action."));
+        assertFalse(output.contains(
+                "Could not complete that action:"));
+        assertTrue(output.contains("Logged out."));
+
+        verify(wireTransferService).wireTransfer(
+                3L, 20L, 21L, new BigDecimal("100.00"),
+                "Customer request");
+    }
+    // US-46: Report log failure after a completed freeze.
+    @Test
+    void freezeLogFailureShowsCompletedActionWarning() {
+        doThrow(new PostTransactionException(
+                "Account frozen but the activity log could not be saved",
+                new RuntimeException("MongoDB unavailable")))
+                .when(freezeService).freezeAccount(3L, 20L);
+
+        runLoggedIn("5", "20");
+
+        String output = out.toString();
+
+        assertTrue(output.contains(
+                "Warning: Account frozen but the activity log could not be saved"));
+        assertTrue(output.contains(
+                "Do not repeat the completed action."));
+        assertFalse(output.contains(
+                "Could not complete that action:"));
+        assertTrue(output.contains("Logged out."));
+
+        verify(freezeService).freezeAccount(3L, 20L);
+    }
+    // US-46: Report all secondary failures after a completed action.
+    @Test
+    void unfreezeMultipleFailuresShowsAllWarnings() {
+        PostTransactionException failure = new PostTransactionException(
+                "Account unfrozen but the note could not be saved",
+                new RuntimeException("Note unavailable"));
+
+        failure.addSuppressed(new DataAccessException(
+                "Action completed but the activity log could not be saved",
+                null));
+
+        doThrow(failure).when(freezeService).unfreezeAccount(
+                3L, 20L, "Fraud review cleared");
+
+        runLoggedIn("6", "20", "Fraud review cleared");
+
+        String output = out.toString();
+
+        assertTrue(output.contains(
+                "Warning: Account unfrozen but the note could not be saved"));
+        assertTrue(output.contains(
+                "Additional warning: Action completed but the activity log could not be saved"));
+        assertTrue(output.contains(
+                "Do not repeat the completed action."));
+        assertFalse(output.contains(
+                "Could not complete that action:"));
+        assertTrue(output.contains("Logged out."));
+
+        verify(freezeService).unfreezeAccount(
+                3L, 20L, "Fraud review cleared");
+    }
+    // US-46: Actual transaction failures must remain regular errors.
+    @Test
+    void wireTransferDatabaseFailureShowsRegularError() {
+        doThrow(new DataAccessException(
+                "Transfer could not be completed", null))
+                .when(wireTransferService).wireTransfer(
+                        3L, 20L, 21L, new BigDecimal("100.00"),
+                        "Customer request");
+
+        runLoggedIn("4", "20", "21", "100.00", "Customer request");
+
+        String output = out.toString();
+
+        assertTrue(output.contains(
+                "Could not complete that action: Transfer could not be completed"));
+        assertFalse(output.contains(
+                "Do not repeat the completed action."));
+        assertFalse(output.contains(
+                "Wire transfer of $100.00 completed."));
+        assertTrue(output.contains("Logged out."));
     }
 }

@@ -27,6 +27,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.p1g8.banking.exception.PostTransactionException;
+
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 // US-24: Freeze account, US-25: Unfreeze account with note
 class AccountFreezeServiceTest {
@@ -141,14 +146,112 @@ class AccountFreezeServiceTest {
         assertThrows(InvalidAccountStatusException.class, () -> service.unfreezeAccount(99L, 1L, "Reviewed"));
         verify(accountDao, never()).updateStatus(anyLong(), any());
     }
-
     @Test
     void shouldReportNoteFailureAfterUnfreeze() {
         givenAccount(AccountStatus.FROZEN);
-        when(accountDao.updateStatus(1L, AccountStatus.ACTIVE)).thenReturn(true);
-        when(noteDao.create(any())).thenThrow(new RuntimeException("mongo down"));
+        when(accountDao.updateStatus(1L, AccountStatus.ACTIVE))
+                .thenReturn(true);
 
-        assertThrows(DataAccessException.class, () -> service.unfreezeAccount(99L, 1L, "Reviewed"));
+        RuntimeException noteFailure = new RuntimeException("mongo down");
+
+        when(noteDao.create(any())).thenThrow(noteFailure);
+
+        PostTransactionException thrown = assertThrows(
+                PostTransactionException.class,
+                () -> service.unfreezeAccount(99L, 1L, "Reviewed"));
+
+        assertSame(noteFailure, thrown.getCause());
+        assertEquals("Account unfrozen but the note could not be saved",
+                thrown.getMessage());
+
         verify(accountDao).updateStatus(1L, AccountStatus.ACTIVE);
+        verify(activityLog).record(99L, 1L,
+                ActionType.UNFREEZE, "Account unfrozen");
+        verify(accountDao).findById(1L);
+        verifyNoMoreInteractions(accountDao);
     }
+    // US-46: Activity log failure must not undo a completed freeze.
+    @Test
+    void shouldReportLogFailureAfterFreeze() {
+        givenAccount(AccountStatus.ACTIVE);
+        when(accountDao.updateStatus(1L, AccountStatus.FROZEN))
+                .thenReturn(true);
+
+        DataAccessException logFailure =
+                new DataAccessException("Log unavailable", null);
+
+        doThrow(logFailure).when(activityLog).record(
+                99L, 1L, ActionType.FREEZE, "Account frozen");
+
+        PostTransactionException thrown = assertThrows(
+                PostTransactionException.class,
+                () -> service.freezeAccount(99L, 1L));
+
+        assertSame(logFailure, thrown.getCause());
+        assertEquals("Account frozen but the activity log could not be saved",
+                thrown.getMessage());
+
+        verify(accountDao).updateStatus(1L, AccountStatus.FROZEN);
+        verify(accountDao).findById(1L);
+        verifyNoMoreInteractions(accountDao);
+    }
+    // US-46: Activity log failure must not undo a completed unfreeze.
+    @Test
+    void shouldReportLogFailureAfterUnfreeze() {
+        givenAccount(AccountStatus.FROZEN);
+        when(accountDao.updateStatus(1L, AccountStatus.ACTIVE))
+                .thenReturn(true);
+
+        DataAccessException logFailure =
+                new DataAccessException("Log unavailable", null);
+
+        doThrow(logFailure).when(activityLog).record(
+                99L, 1L, ActionType.UNFREEZE, "Account unfrozen");
+
+        PostTransactionException thrown = assertThrows(
+                PostTransactionException.class,
+                () -> service.unfreezeAccount(99L, 1L, "Reviewed"));
+
+        assertSame(logFailure, thrown.getCause());
+        assertEquals("Account unfrozen but the activity log could not be saved",
+                thrown.getMessage());
+
+        verify(accountDao).updateStatus(1L, AccountStatus.ACTIVE);
+        verify(noteDao).create(any(AccountNote.class));
+        verify(accountDao).findById(1L);
+        verifyNoMoreInteractions(accountDao);
+    }
+    // US-46: Preserve both secondary failures after unfreeze.
+    @Test
+    void shouldPreserveBothFailuresAfterUnfreeze() {
+        givenAccount(AccountStatus.FROZEN);
+        when(accountDao.updateStatus(1L, AccountStatus.ACTIVE))
+                .thenReturn(true);
+
+        RuntimeException noteFailure =
+                new RuntimeException("Note unavailable");
+
+        DataAccessException logFailure =
+                new DataAccessException("Log unavailable", null);
+
+        when(noteDao.create(any())).thenThrow(noteFailure);
+
+        doThrow(logFailure).when(activityLog).record(
+                99L, 1L, ActionType.UNFREEZE, "Account unfrozen");
+
+        PostTransactionException thrown = assertThrows(
+                PostTransactionException.class,
+                () -> service.unfreezeAccount(99L, 1L, "Reviewed"));
+
+        assertSame(noteFailure, thrown.getCause());
+        assertEquals(1, thrown.getSuppressed().length);
+        assertSame(logFailure, thrown.getSuppressed()[0]);
+
+        verify(accountDao).updateStatus(1L, AccountStatus.ACTIVE);
+        verify(activityLog).record(99L, 1L,
+                ActionType.UNFREEZE, "Account unfrozen");
+        verify(accountDao).findById(1L);
+        verifyNoMoreInteractions(accountDao);
+    }
+
 }
