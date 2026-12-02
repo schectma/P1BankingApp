@@ -1,9 +1,23 @@
-Project instructions: https://github.com/TRNG-2499/projects/blob/main/project_1/P1_BankingApp.md#project-instructions
+# Purpose
 
-# MongoDB Design
-## Config
+# Features
+## Customer
+## Employee
+
+# Architecture
+
+# Database Design
+PostgreSQL is the system of record for balances and money movement. MongoDB notes and activity logs are not part of the PostgreSQL transaction: write them only after the transfer commits. A MongoDB failure must not undo or misrepresent the completed transfer; report the secondary failure clearly so it can be handled separately.
+## PostgreSQL
+### ERD
+### Transfers
+Transfers are atomic within PostgreSQL. The service calls a transfer-specific DAO operation through its interface; the JDBC implementation owns one connection for the complete operation. It disables auto-commit, locks both accounts in a consistent order, validates the locked account state and available funds, updates both balances, and records the `TRANSFER_OUT` and `TRANSFER_IN` rows before committing. Any failure before commit rolls back the whole operation. Do not implement a transfer by composing the existing standalone account DAO calls, since each obtains its own connection.
+
+## MongoDB
+### Config
 Atlas cluster with single database and two collections: `account_notes` and `activity_logs`.
-## `account_notes`
+
+#### `account_notes`
 ```
 {
   "_id": ObjectId,
@@ -24,8 +38,7 @@ Atlas cluster with single database and two collections: `account_notes` and `act
   ]
 }
 ```
-
-## `activity_logs`
+#### `activity_logs`
 ```
 {
   "_id": ObjectId("..."),
@@ -44,9 +57,7 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 }
 ```
 
-# MongoDB Setup
-# Row Mapping Convention
-
+### Row Mapping Convention
 Each DAO implementation owns its own mapper. E.g.
 ```java
 private Customer mapRow(ResultSet rs) throws SQLException {
@@ -57,8 +68,9 @@ private Customer mapRow(ResultSet rs) throws SQLException {
   );
 }
 ```
-# Data Access Conventions
-## Exceptions
+
+### Data Access Conventions
+#### Exceptions
 MongoDB driver exceptions are caught and wrapped in
 DataAccessException.
 ## Mapping
@@ -79,7 +91,7 @@ when persisted to MongoDB.
 }
 Automatically generated server-side by MongoDB. Not strictly needed for any program operations.
 
-## Indexes
+### Indexes
 account_notes
 - accountId
 - accountId + createdAt
@@ -90,15 +102,6 @@ activity_logs
 - createdAt
 ![alt text](image.png)
 
-# Transaction Management
-
-## PostgreSQL Transfers
-
-Transfers are atomic within PostgreSQL. The service calls a transfer-specific DAO operation through its interface; the JDBC implementation owns one connection for the complete operation. It disables auto-commit, locks both accounts in a consistent order, validates the locked account state and available funds, updates both balances, and records the `TRANSFER_OUT` and `TRANSFER_IN` rows before committing. Any failure before commit rolls back the whole operation. Do not implement a transfer by composing the existing standalone account DAO calls, since each obtains its own connection.
-
-## PostgreSQL and MongoDB
-
-PostgreSQL is the system of record for balances and money movement. MongoDB notes and activity logs are not part of the PostgreSQL transaction: write them only after the transfer commits. A MongoDB failure must not undo or misrepresent the completed transfer; report the secondary failure clearly so it can be handled separately.
 # Configuration and DAO Wiring
 
 Copy `src/main/resources/application.properties.example` to
@@ -118,3 +121,25 @@ The Mongo DAO tests use mocked driver objects and do not require a running
 MongoDB instance. To run the live Atlas connection smoke test, provide valid
 MongoDB settings and run
 `mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
+
+# Note Tags
+## Format Rules
+## Suggested Tags
+
+# Datatypes in Storage
+
+# Cross-Database References & Consistency
+
+# Configuration Process
+
+# Employee Account Creation
+
+# Setup & Run
+
+# Testing
+
+# DAO Implementation
+
+# Known Limitations
+
+# Misc.
