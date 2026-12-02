@@ -5,6 +5,7 @@ import java.util.Properties;
 import com.p1g8.banking.config.DaoFactory;
 import com.p1g8.banking.config.PropertiesLoader;
 import com.p1g8.banking.service.AccountFreezeService;
+import com.p1g8.banking.service.AccountNoteService;
 import com.p1g8.banking.service.AccountService;
 import com.p1g8.banking.service.ActivityLogService;
 import com.p1g8.banking.service.CustomerAuthenticationService;
@@ -56,6 +57,12 @@ public class App {
                     new AccountFreezeService(
                             daoFactory.getAccountDao(),
                             daoFactory.getAccountNoteDao(),
+                            activityLogService),
+                    new AccountNoteService(
+                            daoFactory.getAccountDao(),
+                            daoFactory.getAccountNoteDao(),
+                            daoFactory.getEmployeeDao(),
+                            daoFactory.getTransactionDao(),
                             activityLogService));
 
             runMainMenu(io, customerConsole, employeeConsole);

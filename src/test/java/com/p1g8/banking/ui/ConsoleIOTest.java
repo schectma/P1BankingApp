@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConsoleIOTest {
@@ -52,6 +53,31 @@ class ConsoleIOTest {
         ConsoleIO io = io("x\n42\n", out);
 
         assertEquals(42L, io.readLong("ID: "));
+    }
+
+    @Test
+    void readOptionalLongReturnsNullForBlank() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ConsoleIO io = io("\n", out);
+
+        assertNull(io.readOptionalLong("ID: "));
+    }
+
+    @Test
+    void readOptionalLongRepromptsOnNonNumericInput() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ConsoleIO io = io("abc\n7\n", out);
+
+        assertEquals(7L, io.readOptionalLong("ID: "));
+    }
+
+    @Test
+    void readDateReturnsStartOfDayUtc() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ConsoleIO io = io("bad\n2026-01-31\n", out);
+
+        assertEquals(java.time.Instant.parse("2026-01-31T00:00:00Z"), io.readDate("Date"));
+        assertTrue(out.toString().contains("Please enter a date"));
     }
 
     @Test

@@ -62,6 +62,21 @@ public class ConsoleIO {
         }
     }
 
+    /** Reads a whole number, or returns null if the user leaves it blank. */
+    public Long readOptionalLong(String prompt) {
+        while (true) {
+            String value = readLine(prompt);
+            if (value.isBlank()) {
+                return null;
+            }
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException e) {
+                print("Please enter a whole number, or leave it blank.");
+            }
+        }
+    }
+
     public BigDecimal readAmount(String prompt) {
         while (true) {
             String value = readLine(prompt);

@@ -10,7 +10,10 @@ import com.p1g8.banking.model.CustomerSummary;
 import com.p1g8.banking.model.Employee;
 import com.p1g8.banking.model.Transaction;
 import com.p1g8.banking.model.TransactionType;
+import com.p1g8.banking.model.AccountNote;
+import com.p1g8.banking.model.NoteFilter;
 import com.p1g8.banking.service.AccountFreezeService;
+import com.p1g8.banking.service.AccountNoteService;
 import com.p1g8.banking.service.EmployeeAuthenticationService;
 import com.p1g8.banking.service.EmployeeCustomerLookupService;
 import com.p1g8.banking.service.WireTransferService;
@@ -25,9 +28,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -39,6 +45,7 @@ class EmployeeConsoleTest {
     private final EmployeeCustomerLookupService lookupService = mock(EmployeeCustomerLookupService.class);
     private final WireTransferService wireTransferService = mock(WireTransferService.class);
     private final AccountFreezeService freezeService = mock(AccountFreezeService.class);
+    private final AccountNoteService noteService = mock(AccountNoteService.class);
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final Employee employee = new Employee(3, "Jamie", "Lee", "jlee", "hash", Instant.now());
 
@@ -46,7 +53,8 @@ class EmployeeConsoleTest {
         ConsoleIO io = new ConsoleIO(
                 new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(out));
-        return new EmployeeConsole(io, authenticationService, lookupService, wireTransferService, freezeService);
+        return new EmployeeConsole(io, authenticationService, lookupService, wireTransferService, freezeService,
+                noteService);
     }
 
     /** Logs in as the test employee, runs the given menu inputs, then logs out and backs out. */
@@ -56,7 +64,7 @@ class EmployeeConsoleTest {
         for (String line : menuInputs) {
             input.append(line).append("\n");
         }
-        input.append("7\n2\n");
+        input.append("12\n2\n");
         console(input.toString()).run();
     }
 
@@ -160,5 +168,82 @@ class EmployeeConsoleTest {
 
         verify(freezeService).unfreezeAccount(3L, 20L, "Fraud review cleared");
         assertTrue(out.toString().contains("Account unfrozen."));
+    }
+
+    @Test
+    void addNoteShowsSuggestedTagsAndPassesTypedTags() {
+        when(noteService.getSuggestedTags()).thenReturn(List.of("general", "wire-transfer"));
+        when(noteService.getTagsInUse(3L)).thenReturn(List.of("fraud-review"));
+        when(noteService.addNote(eq(3L), eq(20L), eq("Called customer"), anyList()))
+                .thenReturn(new AccountNote(20, 3, "Called customer",
+                        List.of("customer-contact", "follow-up"), null, Instant.now()));
+
+        runLoggedIn("7", "20", "Customer Contact, follow up", "Called customer");
+
+        verify(noteService).addNote(3L, 20L, "Called customer", List.of("Customer Contact", " follow up"));
+        assertTrue(out.toString().contains("Suggested tags: [general, wire-transfer]"));
+        assertTrue(out.toString().contains("Tags already in use: [fraud-review]"));
+        assertTrue(out.toString().contains("Note saved with tags [customer-contact, follow-up]."));
+    }
+
+    @Test
+    void addNoteWithBlankTagsPassesEmptyList() {
+        when(noteService.addNote(eq(3L), eq(20L), eq("Checked in"), anyList()))
+                .thenReturn(new AccountNote(20, 3, "Checked in", List.of("general"), null, Instant.now()));
+
+        runLoggedIn("7", "20", "", "Checked in");
+
+        verify(noteService).addNote(3L, 20L, "Checked in", List.of());
+    }
+
+    @Test
+    void flagSuspiciousActivityWithOptionalTransaction() {
+        runLoggedIn("8", "20", "", "Unusual login pattern");
+
+        verify(noteService).flagSuspiciousActivity(3L, 20L, "Unusual login pattern", null);
+        assertTrue(out.toString().contains("flagged for suspicious activity"));
+    }
+
+    @Test
+    void flagSuspiciousActivityLinkedToTransaction() {
+        runLoggedIn("8", "20", "200", "Large withdrawal");
+
+        verify(noteService).flagSuspiciousActivity(3L, 20L, "Large withdrawal", 200L);
+    }
+
+    @Test
+    void viewNotesPrintsTags() {
+        when(noteService.getNotes(3L, 20L)).thenReturn(List.of(
+                new AccountNote(20, 3, "Called customer", List.of("customer-contact"), null, Instant.now())));
+
+        runLoggedIn("9", "20");
+
+        assertTrue(out.toString().contains("[customer-contact]: Called customer"));
+    }
+
+    @Test
+    void searchNotesByTagsAcrossAllAccounts() {
+        when(noteService.searchByTags(3L, null, List.of("fraud", " wire-transfer"), true))
+                .thenReturn(List.of());
+
+        runLoggedIn("10", "", "fraud, wire-transfer", "y");
+
+        verify(noteService).searchByTags(3L, null, List.of("fraud", " wire-transfer"), true);
+        assertTrue(out.toString().contains("No matching notes."));
+    }
+
+    @Test
+    void filterNotesByAuthorAndDateRange() {
+        when(noteService.searchNotes(eq(3L), any(NoteFilter.class))).thenReturn(List.of());
+
+        runLoggedIn("11", "", "4", "y", "2026-01-01", "2026-02-01");
+
+        org.mockito.ArgumentCaptor<NoteFilter> captor = org.mockito.ArgumentCaptor.forClass(NoteFilter.class);
+        verify(noteService).searchNotes(eq(3L), captor.capture());
+        NoteFilter filter = captor.getValue();
+        assertEquals(null, filter.getAccountId());
+        assertEquals(4L, filter.getEmployeeId());
+        assertEquals(Instant.parse("2026-01-01T00:00:00Z"), filter.getFrom());
+        assertEquals(Instant.parse("2026-02-01T00:00:00Z"), filter.getToExclusive());
     }
 }
