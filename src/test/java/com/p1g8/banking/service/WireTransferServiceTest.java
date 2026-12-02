@@ -29,6 +29,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 // US-22: Employee wire transfer, US-23: required note
 class WireTransferServiceTest {
@@ -141,5 +144,59 @@ class WireTransferServiceTest {
 
         assertThrows(DataAccessException.class, () -> service.wireTransfer(99L, 1L, 2L, BigDecimal.TEN, "Customer request"));
         verify(transferDao).transfer(1L, 2L, BigDecimal.TEN);
+    }
+    @Test
+    void sourceLogFailureStillAttemptsDestinationLog() {
+        BigDecimal amount = new BigDecimal("100.00");
+
+        DataAccessException logFailure =
+                new DataAccessException("Source log failed", null);
+
+        doThrow(logFailure)
+                .when(activityLog)
+                .record(99L, 1L, ActionType.TRANSFER,
+                        "Wire transfer of 100.00 to account 2");
+
+        DataAccessException thrown = assertThrows(
+                DataAccessException.class,
+                () -> service.wireTransfer(
+                        99L, 1L, 2L, amount, "Customer request"));
+
+        assertSame(logFailure, thrown);
+
+        verify(transferDao).transfer(1L, 2L, amount);
+
+        verify(activityLog).record(
+                99L, 2L, ActionType.TRANSFER,
+                "Wire transfer of 100.00 from account 1");
+
+        verifyNoMoreInteractions(transferDao);
+    }
+    @Test
+    void destinationLogFailurePreservesCompletedTransfer() {
+        BigDecimal amount = new BigDecimal("100.00");
+
+        DataAccessException logFailure =
+                new DataAccessException("Destination log failed", null);
+
+        doThrow(logFailure)
+                .when(activityLog)
+                .record(99L, 2L, ActionType.TRANSFER,
+                        "Wire transfer of 100.00 from account 1");
+
+        DataAccessException thrown = assertThrows(
+                DataAccessException.class,
+                () -> service.wireTransfer(
+                        99L, 1L, 2L, amount, "Customer request"));
+
+        assertSame(logFailure, thrown);
+
+        verify(transferDao).transfer(1L, 2L, amount);
+
+        verify(activityLog).record(
+                99L, 1L, ActionType.TRANSFER,
+                "Wire transfer of 100.00 to account 2");
+
+        verifyNoMoreInteractions(transferDao);
     }
 }
