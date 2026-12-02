@@ -6,9 +6,11 @@ import java.sql.Connection;
 import com.p1g8.banking.config.ConnectionProvider;
 import com.p1g8.banking.config.PostgresConnectionProvider;
 import com.p1g8.banking.config.PropertiesLoader;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("integration")
 public class ConnectionTest {
 
     @Test
