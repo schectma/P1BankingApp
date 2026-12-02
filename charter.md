@@ -1,6 +1,6 @@
 # TRNG-2499 Group 8 Team Working Agreement
 
-**Revision:** 261128
+**Revision:** 261129
 **Effective Date:** 2026-11-25
 **Project:** P1 Banking App
 **Team Members:** Alex Schectman, Santosh Subedi
@@ -76,7 +76,7 @@ Should the following ever transpire:
 
 1. a project-related proposal has been communicated;
 2. project progress is blocked pending a response; and
-3. no substantive response is received within **three (3) hours**;
+3. no substantive response is received within **two (2) hours**;
 
 __The proposing member may proceed (act and/or decide) on behalf of the team.__
 
@@ -120,7 +120,7 @@ Ownership and task assignment protocol exists to prevent duplicate effort and im
 
 ## 4.2 Abandoned Work
 
-If work appears stalled and no meaningful status update through any approved channel has been provided for at least **three (3) hours**, any member may assume responsibility for completing, revising, or replacing that work.
+If work appears stalled and no meaningful status update through any approved channel has been provided for at least **two (2) hours**, any member may assume responsibility for completing, revising, or replacing that work.
 
 ---
 
@@ -161,7 +161,7 @@ Should the following transpire:
 
 1. PR is opened
 2. review is requested
-3. no approval, change requests, or questions are received within **six (6) hours**
+3. no approval, change requests, or questions are received within **one (1) hour**
 
 Its author may commit any/all suggested changes and merge the PR.
 
