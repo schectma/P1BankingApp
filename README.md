@@ -253,17 +253,11 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 ```
 {
   "_id": ObjectId,
-
   "accountId": 1001,
-
   "employeeId": 42,
-
   "text": "Customer requested same-day transfer.",
-
   "createdAt": ISODate("2026-11-23T15:20:00Z"),
-
   "transactionId": 812,
-
   "tags": [
     "verified",
     "high-value"
@@ -274,17 +268,11 @@ Atlas cluster with single database and two collections: `account_notes` and `act
 ```
 {
   "_id": ObjectId("..."),
-
   "employeeId": 42,
-
   "actionType": "FREEZE_ACCOUNT",
-
   "accountId": 1001,
-
   "customerId": 300,
-
   "timestamp": ISODate("2026-11-23T15:22:14Z"),
-
   "details": "Account frozen pending fraud investigation."
 }
 ```
@@ -317,19 +305,20 @@ fromDocument()
 Instant is stored as java.util.Date
 when persisted to MongoDB.
 
-## Object ID
-{
-    "_id": ObjectId(...)
-}
+### Object ID
+```
+{ "_id": ObjectId(...) }
+```
 Automatically generated server-side by MongoDB. Not strictly needed for any program operations.
 
 ### Indexes
-account_notes
+Set manually on Atlas.
+#### account_notes
 - accountId
 - accountId + createdAt
 - tags (multikey index)
 ![alt text](image-1.png)
-activity_logs
+#### activity_logs
 - employeeId
 - createdAt
 ![alt text](image.png)
