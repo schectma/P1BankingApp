@@ -1,4 +1,60 @@
-# Purpose
+# Technologies Used
+
+## Core Technologies
+| Technology | Version | Purpose |
+|---|---|---|
+| Java | 17+ | Application development and business logic |
+| PostgreSQL | - | Relational database for banking records and financial transactions |
+| MongoDB | - | NoSQL database for account notes and activity logs |
+| JDBC | - | Relational database connectivity and SQL operations |
+| PostgreSQL JDBC Driver | 42.7.8 | PostgreSQL connectivity |
+| MongoDB Sync Driver | 5.6.0 | MongoDB connectivity and document operations |
+| Apache Maven | - | Dependency management and build automation |
+
+## Testing Technologies
+| Technology | Version | Purpose |
+|---|---|---|
+| JUnit Jupiter | 5.13.4 | Unit and integration testing |
+| Mockito | 4.11.0 | Mocking dependencies for isolated testing |
+| Maven Surefire Plugin | 3.3.0 | Automated test execution |
+
+## Development Tools
+- Git
+- GitHub
+- GitHub Projects
+- GitHub Actions
+
+
+## Customer
+- Registration and Authentication: Register a new customer account and securely log in using a username and password.
+- Account Management: Open checking and savings accounts, view existing accounts, and close eligible accounts.
+- Balance Inquiry: View current account balances and account statuses.
+- Deposits and Withdrawals: Deposit and withdraw funds with amount, balance, and account status validation.
+- Fund Transfers: Transfer funds between eligible accounts using atomic PostgreSQL transactions.
+- Transaction History: View and filter account transaction records.
+- Profile Management: Update username and password.
+- Logout: End the authenticated customer session.
+
+## Employee
+- Employee Authentication: Securely log in using employee credentials.
+- Customer Search: Search for registered customers by name.
+- Account Inquiry: View customer accounts, balances, and account statuses.
+- Transaction History: Review customer account transaction records.
+- Wire Transfers: Perform wire transfers between eligible accounts with a required note.
+- Account Freezing and Unfreezing: Restrict or restore account access, including documentation of review outcomes.
+- Account Notes: Create, retrieve, search, and filter account-related notes.
+- Suspicious Activity: Flag and review suspicious account activity.
+- Activity Logs: View and filter recorded employee activities.
+- Logout: End the authenticated employee session.
+
+## Reliability and Security
+- Password hashing and secure authentication.
+- Account ownership and authorization validation.
+- Transaction amount, balance, and account status validation.
+- Atomic financial transactions with rollback support.
+- Independent persistence of MongoDB notes and activity logs.
+- Clear reporting of operation failures and secondary database failures.
+- Automated unit and integration tests.
 
 # Features
 ## Customer
@@ -187,13 +243,6 @@ activity_logs
 - createdAt
 ![alt text](image.png)
 
-## MongoDB Tests
-
-The Mongo DAO tests use mocked driver objects and do not require a running
-MongoDB instance. To run the live Atlas connection smoke test, provide valid
-MongoDB settings and run
-`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
-
 # Note Tags
 ## Format Rules
 Per `TagNormalizer.java`:
@@ -361,9 +410,28 @@ mvn -q clean compile exec:java;
 ```
 
 # Testing
+## Full Suite
 From project root, run:
 ```
 mvn -q clean test;
+```
+## Mongo
+Mongo DAO tests specifically use mocked driver objects by default. This is to mitigate adverse effects of Atlas connection issues on downstream tests. Connection test must be explicitly enabled for inclusion. From project root:
+
+```
+// Unix:
+mvn -q clean -Dmongo.integration=true test
+// PowerShell:
+mvn -q clean "-Dmongo.integration=true" test
+```
+
+Add `-Dtest=MongoConnectionTest` to isolate the Mongo Connection test.
+
+```
+// Unix:
+mvn -q clean -Dmongo.integration=true -Dtest=MongoConnectionTest test
+// PowerShell:
+mvn -q clean "-Dmongo.integration=true" "-Dtest=MongoConnectionTest" test
 ```
 
 # DAO Implementation
