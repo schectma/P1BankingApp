@@ -146,10 +146,42 @@ MongoDB settings and run
 # Configuration Process
 
 # Employee Account Creation
+From project root, run:
+```
+mvn compile
+jshell --class-path target/classes
+new com.p1g8.banking.security.PasswordHasher().hash("<chosen_password>") // Outputs <HASHED_PASSWORD>
+new com.p1g8.banking.security.PasswordHasher().verify("<chosen_password>", "<HASHED_PASSWORD>") // Outputs true (if valid) or false
+```
+
+Access your PostgreSQL database:
+```
+psql -U <username> -d <database>
+```
+
+Within PSQL, execute the following command:
+```
+INSERT INTO employees (
+    first_name,
+    last_name,
+    user_name,
+    password_hash
+)
+VALUES
+('<First Name>', '<Last Name>', '<Username>', '<HASHED_PASSWORD>');
+```
 
 # Setup & Run
+From project root, run:
+```
+mvn -q clean compile exec:java;
+```
 
 # Testing
+From project root, run:
+```
+mvn -q clean test;
+```
 
 # DAO Implementation
 
