@@ -195,7 +195,120 @@ activity_logs
 - createdAt
 ![alt text](image.png)
 
-# Configuration
+## MongoDB Tests
+
+The Mongo DAO tests use mocked driver objects and do not require a running
+MongoDB instance. To run the live Atlas connection smoke test, provide valid
+MongoDB settings and run
+`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
+
+# Note Tags
+## Format Rules
+Per `TagNormalizer.java`:
+```
+static String normalize(String tag) {
+    if (tag == null) {
+        return null;
+    }
+    String normalized = tag.trim().toLowerCase()
+            .replaceAll("[\s_-]+", "-")
+            .replaceAll("^-+|-+$", "");
+    return normalized.isEmpty() ? null : normalized;
+}
+```
+All chars converted to lowercase; spaces and underscores converted to hyphens; and hyphens at the beginning or end are eliminated. 
+
+## Suggested Tags
+```
+[general, wire-transfer, suspicious-activity, customer-contact]
+```
+
+# Datatypes in Storage
+Generally, any data that can be considered foundational for banking operations is necessarily stored in an RDBMS. Such data is inherently strictly structured and is critical enough that anything operating on it must be equally structured.
+Anything secondary or ancillary to that foundational data can be stored in a more flexible system. Given the potentially higher volume and velocity of notes and tags, a NoSQL system dependent on more fluidly-defined documents was chosen.
+| Entity / Data Type | Database | Characteristics | Rationale |
+|----------|----------|----------|----------|
+| Customers | PostgreSQL | Structured, relational | Customer records have predictable fields and relationships to accounts. |
+| Accounts | PostgreSQL | Structured, relational | Foreign-key relationships and account lifecycle management benefit from relational constraints. |
+| Transactions | PostgreSQL | Transactional, high-consistency | ACID transactions prevent partial completion of financial operations. |
+| Employee Notes | MongoDB | Semi-structured documents | Notes contain flexible content and metadata that may evolve over time. |
+| Note Tags | MongoDB | Array-based document data | Tags fit naturally within note documents and support flexible categorization. |
+
+# Cross-Database References & Consistency
+Achieved through a PostgreSQL-first pattern that ensures financial operations are atomic and durable before attempting to persist secondary metadata in MongoDB.
+
+## Reference Pattern
+
+MongoDB documents reference PostgreSQL entities using the `accountId` field:
+
+```mermaid
+graph LR
+    PG["PostgreSQL<br/>(System of Record)"]
+    PG_Account["bank_accounts<br/>id: 1001<br/>customer_id: 42<br/>balance: 5000.00"]
+    
+    Mongo["MongoDB<br/>(Secondary Data)"]
+    Note["account_notes<br/>accountId: 1001<br/>employeeId: 7<br/>text: '...'<br/>tags: [...]"]
+    Log["activity_logs<br/>accountId: 1001<br/>employeeId: 7<br/>actionType: TRANSFER"]
+    
+    PG --> PG_Account
+    Mongo --> Note
+    Mongo --> Log
+    
+    Note -.->|references| PG_Account
+    Log -.->|references| PG_Account
+```
+The relationship is unidirectional: PostgreSQL is authoritative, MongoDB documents only reference PostgreSQL IDs. This prevents circular dependencies and simplifies consistency management.
+
+## Strict Execution Order
+```mermaid
+flowchart LR
+
+    A["PostgreSQL Transaction<br/>Lock, Validate, Update"]
+    B[Commit PostgreSQL Changes]
+    C["Write Notes & Logs<br/>to MongoDB"]
+
+    D[Success]
+
+    E[MongoDB Failure]
+    F[Throw PostTransactionException]
+    G[Financial Changes Remain Committed]
+
+    A --> B
+    B --> C
+
+    C -->|Success| D
+
+    C -->|Failure| E
+    E --> F
+    F --> G
+```
+1. **PostgreSQL Transaction**: All banking operations execute within a PostgreSQL transaction with auto-commit disabled. Changes are locked, validated, and committed atomically before any secondary writes occur.
+
+2. **MongoDB Writes**: Once the PostgreSQL transaction successfully commits, the application writes related notes and activity logs to MongoDB.
+
+3. **Secondary Failures Do Not Rollback**: Financial operation commits regardless of MongoDB write attempt outcome (as required by financial integrity rules).
+
+```mermaid
+sequenceDiagram
+
+    participant Service
+    participant PostgreSQL
+    participant MongoDB
+
+    Service->>PostgreSQL: Execute & commit financial transaction
+    PostgreSQL-->>Service: Commit successful
+
+    Service->>MongoDB: Write note/activity log
+
+    alt Success
+        MongoDB-->>Service: Note saved
+    else Failure
+        MongoDB-->>Service: Error
+        Service-->>Service: PostTransactionException
+    end
+```
+
+# Configuration Process
 ## Environment
 - Java 17+
 - Maven 4.0.0+
@@ -221,30 +334,224 @@ mongo.connection.uri=mongodb://localhost:27017
 mongo.database.name=banking_app
 ```
 
-## MongoDB Tests
-
-The Mongo DAO tests use mocked driver objects and do not require a running
-MongoDB instance. To run the live Atlas connection smoke test, provide valid
-MongoDB settings and run
-`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
-
-# Note Tags
-## Format Rules
-## Suggested Tags
-
-# Datatypes in Storage
-
-# Cross-Database References & Consistency
-
-# Configuration Process
-
 # Employee Account Creation
+From project root, run:
+```
+mvn compile
+jshell --class-path target/classes
+new com.p1g8.banking.security.PasswordHasher().hash("<chosen_password>") // Outputs <HASHED_PASSWORD>
+new com.p1g8.banking.security.PasswordHasher().verify("<chosen_password>", "<HASHED_PASSWORD>") // Outputs true (if valid) or false
+```
+
+Access your PostgreSQL database:
+```
+psql -U <username> -d <database>
+```
+
+Within PSQL, execute the following command:
+```
+INSERT INTO employees (
+    first_name,
+    last_name,
+    user_name,
+    password_hash
+)
+VALUES
+('<First Name>', '<Last Name>', '<Username>', '<HASHED_PASSWORD>');
+```
+
+Exit to shell with `\quit`.
 
 # Setup & Run
+From project root, run:
+```
+mvn -q clean compile exec:java;
+```
 
 # Testing
+From project root, run:
+```
+mvn -q clean test;
+```
 
 # DAO Implementation
+Functionality of all program operations is dependent on a composite layer of class definitions collectively referred to as the data access object (DAO) implementation.
+```mermaid
+flowchart LR
+
+    User[User]
+    Service[Service Layer]
+
+    subgraph DAOLayer["DAO Layer"]
+        Factory[DAO Factory]
+
+        DAO[DAO Interfaces]
+
+        Jdbc[PostgreSQL DAO Implementations]
+        Mongo[MongoDB DAO Implementations]
+
+        Factory --> DAO
+        DAO --> Jdbc
+        DAO --> Mongo
+    end
+
+    Pg[(PostgreSQL)]
+    Mg[(MongoDB)]
+
+    User --> Service
+    Service --> Factory
+
+    Jdbc --> Pg
+    Mongo --> Mg
+```
+
+Services depend on a "factory" for access to actual functionality.
+```mermaid
+flowchart LR
+
+    Service[Service Layer]
+
+    Factory[DAO Factory]
+
+    Service -->|Requests DAO| Factory
+
+    Note["Factory centralizes DAO creation"]
+    Factory -.-> Note
+```
+This factory generates instances of actual DAOs (just `interface`s) upon request.
+```mermaid
+flowchart LR
+
+    Factory[DAO Factory]
+
+    DAO[DAO Interface]
+
+    Factory -->|Returns implementation as interface type| DAO
+```
+This formalizes the functional contract (i.e. what a service can actually use) at compile time.
+```mermaid
+flowchart LR
+
+    Service[AccountService.java]
+
+    Interface["AccountDao Interface
+    + findById()
+    + create()
+    + update()"]
+
+    Service -->|Compiles against| Interface
+```
+Then, at runtime, when the service is actively calling methods, the actual usable object is created (e.g. `AccountDao dao`).
+```mermaid
+flowchart LR
+
+    Ref["Variable:
+    AccountDao dao"]
+
+    Obj["Actual Object:
+    JdbcAccountDao"]
+
+    Ref --> Obj
+```
+Aforementioned reference is fully "wired" and permits actual calls by the service to act on the DB object. 
+```mermaid
+sequenceDiagram
+
+    participant Service
+    participant Ref as AccountDao Reference
+    participant Jdbc as JdbcAccountDao Object
+
+    Service->>Ref: findById(id)
+
+    Ref->>Jdbc: Runtime dispatch
+
+    Jdbc-->>Service: Account
+```
+Fleshing out the `AccountDao` example:
+```mermaid
+classDiagram
+    direction LR
+
+    class AccountService
+
+    class AccountDao {
+        <<interface>>
+        +create(BankAccount) BankAccount
+        +findById(long) Optional~BankAccount~
+        +findByAccountNumber(String) Optional~BankAccount~
+        +findByCustomerId(long) List~BankAccount~
+        +updateStatus(long, AccountStatus) boolean
+        +updateBalance(long, BigDecimal) boolean
+        +closeAccount(long, long) boolean
+    }
+
+    class JdbcAccountDao {
+        -connectionProvider: ConnectionProvider
+        +JdbcAccountDao(ConnectionProvider)
+        +create(BankAccount) BankAccount
+        +findById(long) Optional~BankAccount~
+        +findByAccountNumber(String) Optional~BankAccount~
+        +findByCustomerId(long) List~BankAccount~
+        +updateStatus(long, AccountStatus) boolean
+        +updateBalance(long, BigDecimal) boolean
+        +closeAccount(long, long) boolean
+        -mapRow(ResultSet) BankAccount
+    }
+
+    class ConnectionProvider {
+        <<interface>>
+        +getConnection() Connection
+    }
+
+    class BankAccount {
+        +customerId: long
+        +accountNumber: String
+        +type: AccountType
+        +balance: BigDecimal
+        +status: AccountStatus
+    }
+
+    class AccountStatus {
+        <<enum>>
+        ACTIVE
+        FROZEN
+        CLOSED
+    }
+
+    AccountService --> AccountDao
+    AccountDao <|.. JdbcAccountDao
+    JdbcAccountDao --> ConnectionProvider
+    JdbcAccountDao --> BankAccount
+    JdbcAccountDao --> AccountStatus
+```
+Example below shows the sequence of events for the creation of a specific object (a note).
+```mermaid
+sequenceDiagram
+
+    actor Employee
+
+    participant Service as NoteService
+    participant Factory as DaoFactory
+    participant MongoDao as MongoNoteDao
+    participant Mongo as MongoDB
+
+    Employee->>Service: createNote(customerId, text, tags)
+
+    Service->>Factory: getNoteDao()
+
+    Factory-->>Service: MongoNoteDao
+
+    Service->>MongoDao: save(note)
+
+    MongoDao->>Mongo: insertOne(document)
+
+    Mongo-->>MongoDao: inserted document
+
+    MongoDao-->>Service: saved Note
+
+    Service-->>Employee: Success
+```
+Everything depends on the entity's core DAO object to properly map, route, and execute processes as intended.
 
 # Known Limitations
 
