@@ -102,7 +102,39 @@ activity_logs
 - createdAt
 ![alt text](image.png)
 
-# Configuration
+## MongoDB Tests
+
+The Mongo DAO tests use mocked driver objects and do not require a running
+MongoDB instance. To run the live Atlas connection smoke test, provide valid
+MongoDB settings and run
+`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
+
+# Note Tags
+## Format Rules
+Per `TagNormalizer.java`:
+```
+static String normalize(String tag) {
+    if (tag == null) {
+        return null;
+    }
+    String normalized = tag.trim().toLowerCase()
+            .replaceAll("[\s_-]+", "-")
+            .replaceAll("^-+|-+$", "");
+    return normalized.isEmpty() ? null : normalized;
+}
+```
+All chars converted to lowercase; spaces and underscores converted to hyphens; and hyphens at the beginning or end are eliminated. 
+
+## Suggested Tags
+```
+[general, wire-transfer, suspicious-activity, customer-contact]
+```
+
+# Datatypes in Storage
+
+# Cross-Database References & Consistency
+
+# Configuration Process
 ## Environment
 - Java 17+
 - Maven 4.0.0+
@@ -127,23 +159,6 @@ db.password=YOUR_POSTGRES_PASSWORD
 mongo.connection.uri=mongodb://localhost:27017
 mongo.database.name=banking_app
 ```
-
-## MongoDB Tests
-
-The Mongo DAO tests use mocked driver objects and do not require a running
-MongoDB instance. To run the live Atlas connection smoke test, provide valid
-MongoDB settings and run
-`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
-
-# Note Tags
-## Format Rules
-## Suggested Tags
-
-# Datatypes in Storage
-
-# Cross-Database References & Consistency
-
-# Configuration Process
 
 # Employee Account Creation
 From project root, run:
@@ -170,6 +185,8 @@ INSERT INTO employees (
 VALUES
 ('<First Name>', '<Last Name>', '<Username>', '<HASHED_PASSWORD>');
 ```
+
+Exit to shell with `\quit`.
 
 # Setup & Run
 From project root, run:
