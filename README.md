@@ -102,13 +102,6 @@ activity_logs
 - createdAt
 ![alt text](image.png)
 
-## MongoDB Tests
-
-The Mongo DAO tests use mocked driver objects and do not require a running
-MongoDB instance. To run the live Atlas connection smoke test, provide valid
-MongoDB settings and run
-`mvn -Dmongo.integration=true -Dtest=MongoConnectionTest test`.
-
 # Note Tags
 ## Format Rules
 Per `TagNormalizer.java`:
@@ -276,9 +269,28 @@ mvn -q clean compile exec:java;
 ```
 
 # Testing
+## Full Suite
 From project root, run:
 ```
 mvn -q clean test;
+```
+## Mongo
+Mongo DAO tests specifically use mocked driver objects by default. This is to mitigate adverse effects of Atlas connection issues on downstream tests. Connection test must be explicitly enabled for inclusion. From project root:
+
+```
+// Unix:
+mvn -q clean -Dmongo.integration=true test
+// PowerShell:
+mvn -q clean "-Dmongo.integration=true" test
+```
+
+Add `-Dtest=MongoConnectionTest` to isolate the Mongo Connection test.
+
+```
+// Unix:
+mvn -q clean -Dmongo.integration=true -Dtest=MongoConnectionTest test
+// PowerShell:
+mvn -q clean "-Dmongo.integration=true" "-Dtest=MongoConnectionTest" test
 ```
 
 # DAO Implementation
