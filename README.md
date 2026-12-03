@@ -5,6 +5,52 @@
 ## Employee
 
 # Architecture
+# Architecture
+
+The application follows a layered architecture that separates user interaction, business logic, data access, and database configuration. This design promotes maintainability, modularity, testability, and separation of concerns.
+
+## Application Layers
+
+| Layer | Package | Responsibility |
+|---|---|---|
+| Presentation | `ui` | Handles console menus, user input, navigation, and output. |
+| Service | `service` | Implements banking operations, business rules, validation, and authorization. |
+| Data Access | `dao` | Defines interfaces for database operations. |
+| PostgreSQL Persistence | `dao.postgres` | Implements relational database operations using JDBC. |
+| MongoDB Persistence | `dao.mongo` | Manages account notes and activity logs using the MongoDB Java Driver. |
+| Model | `model` | Represents domain entities, enums, and filter objects. |
+| Configuration | `config` | Manages application properties, database connections, and DAO creation. |
+| Security | `security` | Handles password hashing. |
+| Exception | `exception` | Provides custom exceptions for banking, validation, authentication, and database failures. |
+
+## Application Entry Point
+
+`App.java` serves as the application entry point and coordinates the initialization of application components.
+
+## Design Principles
+
+- **Separation of concerns:** Each layer has a distinct responsibility.
+- **DAO pattern:** Database operations are separated from business logic through DAO interfaces.
+- **Dependency injection:** Service classes receive their required dependencies through constructors.
+- **Abstraction:** Service classes depend on DAO interfaces rather than concrete database implementations.
+- **Encapsulation:** Domain models represent banking entities and their associated data.
+- **Exception handling:** Custom exceptions provide consistent handling of business and persistence failures.
+- **Polyglot persistence:** PostgreSQL stores core banking data, while MongoDB stores account notes and employee activity logs.
+
+## Application Flow
+
+```mermaid
+flowchart TD
+    A[App.java] --> B[Presentation Layer]
+    B --> C[Service Layer]
+    C --> D[DAO Interfaces]
+    D --> E[JDBC DAO Implementations]
+    D --> F[MongoDB DAO Implementations]
+    E --> G[(PostgreSQL)]
+    F --> H[(MongoDB)]
+```
+
+A typical banking operation begins in the console interface, passes through the service layer for validation and business logic, and reaches the appropriate DAO implementation for database persistence. The result is returned to the presentation layer and displayed to the user.
 
 # Database Design
 PostgreSQL is the system of record for balances and money movement. MongoDB notes and activity logs are not part of the PostgreSQL transaction: write them only after the transfer commits. A MongoDB failure must not undo or misrepresent the completed transfer; report the secondary failure clearly so it can be handled separately.
