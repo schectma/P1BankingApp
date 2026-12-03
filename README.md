@@ -11,7 +11,7 @@
 - Profile Management: Update username and password.
 - Logout: End the authenticated customer session.
 
-## Employee Features
+## Employee
 - Employee Authentication: Securely log in using employee credentials.
 - Customer Search: Search for registered customers by name.
 - Account Inquiry: View customer accounts, balances, and account statuses.
