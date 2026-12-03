@@ -25,13 +25,6 @@ Project instructions: https://github.com/TRNG-2499/projects/blob/main/project_1/
 - GitHub Projects
 - GitHub Actions
 
-## Architecture and Design
-- Layered architecture
-- Data Access Object (DAO) pattern
-- Constructor-based dependency injection
-- Relational and NoSQL database integration
-- PostgreSQL transaction management
-- Console-based user interface
 
 ## Customer
 - Registration and Authentication: Register a new customer account and securely log in using a username and password.
