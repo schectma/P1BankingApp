@@ -201,6 +201,183 @@ mvn -q clean test;
 ```
 
 # DAO Implementation
+Functionality of all program operations is dependent on a composite layer of class definitions collectively referred to as the data access object (DAO) implementation.
+```mermaid
+flowchart LR
+
+    User[User]
+    Service[Service Layer]
+
+    subgraph DAOLayer["DAO Layer"]
+        Factory[DAO Factory]
+
+        DAO[DAO Interfaces]
+
+        Jdbc[PostgreSQL DAO Implementations]
+        Mongo[MongoDB DAO Implementations]
+
+        Factory --> DAO
+        DAO --> Jdbc
+        DAO --> Mongo
+    end
+
+    Pg[(PostgreSQL)]
+    Mg[(MongoDB)]
+
+    User --> Service
+    Service --> Factory
+
+    Jdbc --> Pg
+    Mongo --> Mg
+```
+
+Services depend on a "factory" for access to actual functionality.
+```mermaid
+flowchart LR
+
+    Service[Service Layer]
+
+    Factory[DAO Factory]
+
+    Service -->|Requests DAO| Factory
+
+    Note["Factory centralizes DAO creation"]
+    Factory -.-> Note
+```
+This factory generates instances of actual DAOs (just `interface`s) upon request.
+```mermaid
+flowchart LR
+
+    Factory[DAO Factory]
+
+    DAO[DAO Interface]
+
+    Factory -->|Returns implementation as interface type| DAO
+```
+This formalizes the functional contract (i.e. what a service can actually use) at compile time.
+```mermaid
+flowchart LR
+
+    Service[AccountService.java]
+
+    Interface["AccountDao Interface
+    + findById()
+    + create()
+    + update()"]
+
+    Service -->|Compiles against| Interface
+```
+Then, at runtime, when the service is actively calling methods, the actual usable object is created (e.g. `AccountDao dao`).
+```mermaid
+flowchart LR
+
+    Ref["Variable:
+    AccountDao dao"]
+
+    Obj["Actual Object:
+    JdbcAccountDao"]
+
+    Ref --> Obj
+```
+Aforementioned reference is fully "wired" and permits actual calls by the service to act on the DB object. 
+```mermaid
+sequenceDiagram
+
+    participant Service
+    participant Ref as AccountDao Reference
+    participant Jdbc as JdbcAccountDao Object
+
+    Service->>Ref: findById(id)
+
+    Ref->>Jdbc: Runtime dispatch
+
+    Jdbc-->>Service: Account
+```
+Fleshing out the `AccountDao` example:
+```mermaid
+classDiagram
+    direction LR
+
+    class AccountService
+
+    class AccountDao {
+        <<interface>>
+        +create(BankAccount) BankAccount
+        +findById(long) Optional~BankAccount~
+        +findByAccountNumber(String) Optional~BankAccount~
+        +findByCustomerId(long) List~BankAccount~
+        +updateStatus(long, AccountStatus) boolean
+        +updateBalance(long, BigDecimal) boolean
+        +closeAccount(long, long) boolean
+    }
+
+    class JdbcAccountDao {
+        -connectionProvider: ConnectionProvider
+        +JdbcAccountDao(ConnectionProvider)
+        +create(BankAccount) BankAccount
+        +findById(long) Optional~BankAccount~
+        +findByAccountNumber(String) Optional~BankAccount~
+        +findByCustomerId(long) List~BankAccount~
+        +updateStatus(long, AccountStatus) boolean
+        +updateBalance(long, BigDecimal) boolean
+        +closeAccount(long, long) boolean
+        -mapRow(ResultSet) BankAccount
+    }
+
+    class ConnectionProvider {
+        <<interface>>
+        +getConnection() Connection
+    }
+
+    class BankAccount {
+        +customerId: long
+        +accountNumber: String
+        +type: AccountType
+        +balance: BigDecimal
+        +status: AccountStatus
+    }
+
+    class AccountStatus {
+        <<enum>>
+        ACTIVE
+        FROZEN
+        CLOSED
+    }
+
+    AccountService --> AccountDao
+    AccountDao <|.. JdbcAccountDao
+    JdbcAccountDao --> ConnectionProvider
+    JdbcAccountDao --> BankAccount
+    JdbcAccountDao --> AccountStatus
+```
+Example below shows the sequence of events for the creation of a specific object (a note).
+```mermaid
+sequenceDiagram
+
+    actor Employee
+
+    participant Service as NoteService
+    participant Factory as DaoFactory
+    participant MongoDao as MongoNoteDao
+    participant Mongo as MongoDB
+
+    Employee->>Service: createNote(customerId, text, tags)
+
+    Service->>Factory: getNoteDao()
+
+    Factory-->>Service: MongoNoteDao
+
+    Service->>MongoDao: save(note)
+
+    MongoDao->>Mongo: insertOne(document)
+
+    Mongo-->>MongoDao: inserted document
+
+    MongoDao-->>Service: saved Note
+
+    Service-->>Employee: Success
+```
+Everything depends on the entity's core DAO object to properly map, route, and execute processes as intended.
 
 # Known Limitations
 
