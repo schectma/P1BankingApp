@@ -1,31 +1,7 @@
-<<<<<<< HEAD
-# Technologies Used
+# Purpose
+This program is intended to simulate the basic operations of a simple banking system from the perspective of its customers and employees. It serves as an exercise in basic Java (primarily backend) software development for its creators.
 
-## Core Technologies
-| Technology | Version | Purpose |
-|---|---|---|
-| Java | 17+ | Application development and business logic |
-| PostgreSQL | - | Relational database for banking records and financial transactions |
-| MongoDB | - | NoSQL database for account notes and activity logs |
-| JDBC | - | Relational database connectivity and SQL operations |
-| PostgreSQL JDBC Driver | 42.7.8 | PostgreSQL connectivity |
-| MongoDB Sync Driver | 5.6.0 | MongoDB connectivity and document operations |
-| Apache Maven | - | Dependency management and build automation |
-
-## Testing Technologies
-| Technology | Version | Purpose |
-|---|---|---|
-| JUnit Jupiter | 5.13.4 | Unit and integration testing |
-| Mockito | 4.11.0 | Mocking dependencies for isolated testing |
-| Maven Surefire Plugin | 3.3.0 | Automated test execution |
-
-## Development Tools
-- Git
-- GitHub
-- GitHub Projects
-- GitHub Actions
-
-
+# Features
 ## Customer
 - Registration and Authentication: Register a new customer account and securely log in using a username and password.
 - Account Management: Open checking and savings accounts, view existing accounts, and close eligible accounts.
@@ -56,19 +32,34 @@
 - Independent persistence of MongoDB notes and activity logs.
 - Clear reporting of operation failures and secondary database failures.
 - Automated unit and integration tests.
-=======
-# Purpose
-This program is intended to simulate the basic operations of a simple banking system from the perspective of its customers and employees. It serves as an exercise in basic Java (primarily backend) software development for its creators.
->>>>>>> 3ac77ea (brief purpose)
 
-# Features
-## Customer
-## Employee
+# Technologies Used
+## Core
+| Technology | Version | Purpose |
+|---|---|---|
+| Java | 17+ | Application development and business logic |
+| PostgreSQL | - | Relational database for banking records and financial transactions |
+| MongoDB | - | NoSQL database for account notes and activity logs |
+| JDBC | - | Relational database connectivity and SQL operations |
+| PostgreSQL JDBC Driver | 42.7.8 | PostgreSQL connectivity |
+| MongoDB Sync Driver | 5.6.0 | MongoDB connectivity and document operations |
+| Apache Maven | - | Dependency management and build automation |
+
+## Testing
+| Technology | Version | Purpose |
+|---|---|---|
+| JUnit Jupiter | 5.13.4 | Unit and integration testing |
+| Mockito | 4.11.0 | Mocking dependencies for isolated testing |
+| Maven Surefire Plugin | 3.3.0 | Automated test execution |
+
+## Development Tools
+- Git
+- GitHub
+- GitHub Projects
+- GitHub Actions
 
 # Architecture
-
 ## System Layers
-
 Layered architecture with clear separation of concerns:
 
 ```mermaid
