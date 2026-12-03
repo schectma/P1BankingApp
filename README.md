@@ -1,5 +1,29 @@
-# Purpose
-# Features
+# Technologies Used
+
+## Core Technologies
+| Technology | Version | Purpose |
+|---|---|---|
+| Java | 17+ | Application development and business logic |
+| PostgreSQL | - | Relational database for banking records and financial transactions |
+| MongoDB | - | NoSQL database for account notes and activity logs |
+| JDBC | - | Relational database connectivity and SQL operations |
+| PostgreSQL JDBC Driver | 42.7.8 | PostgreSQL connectivity |
+| MongoDB Sync Driver | 5.6.0 | MongoDB connectivity and document operations |
+| Apache Maven | - | Dependency management and build automation |
+
+## Testing Technologies
+| Technology | Version | Purpose |
+|---|---|---|
+| JUnit Jupiter | 5.13.4 | Unit and integration testing |
+| Mockito | 4.11.0 | Mocking dependencies for isolated testing |
+| Maven Surefire Plugin | 3.3.0 | Automated test execution |
+
+## Development Tools
+- Git
+- GitHub
+- GitHub Projects
+- GitHub Actions
+
 
 ## Customer
 - Registration and Authentication: Register a new customer account and securely log in using a username and password.
