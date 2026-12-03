@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Technologies Used
 
 ## Core Technologies
@@ -55,6 +56,10 @@
 - Independent persistence of MongoDB notes and activity logs.
 - Clear reporting of operation failures and secondary database failures.
 - Automated unit and integration tests.
+=======
+# Purpose
+This program is intended to simulate the basic operations of a simple banking system from the perspective of its customers and employees. It serves as an exercise in basic Java (primarily backend) software development for its creators.
+>>>>>>> 3ac77ea (brief purpose)
 
 # Features
 ## Customer
