@@ -1,7 +1,7 @@
 # Purpose
 # Features
 
-## Customer Features
+## Customer
 - Registration and Authentication: Register a new customer account and securely log in using a username and password.
 - Account Management: Open checking and savings accounts, view existing accounts, and close eligible accounts.
 - Balance Inquiry: View current account balances and account statuses.
