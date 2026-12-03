@@ -142,6 +142,78 @@ Anything secondary or ancillary to that foundational data can be stored in a mor
 | Note Tags | MongoDB | Array-based document data | Tags fit naturally within note documents and support flexible categorization. |
 
 # Cross-Database References & Consistency
+Achieved through a PostgreSQL-first pattern that ensures financial operations are atomic and durable before attempting to persist secondary metadata in MongoDB.
+
+## Reference Pattern
+
+MongoDB documents reference PostgreSQL entities using the `accountId` field:
+
+```mermaid
+graph LR
+    PG["PostgreSQL<br/>(System of Record)"]
+    PG_Account["bank_accounts<br/>id: 1001<br/>customer_id: 42<br/>balance: 5000.00"]
+    
+    Mongo["MongoDB<br/>(Secondary Data)"]
+    Note["account_notes<br/>accountId: 1001<br/>employeeId: 7<br/>text: '...'<br/>tags: [...]"]
+    Log["activity_logs<br/>accountId: 1001<br/>employeeId: 7<br/>actionType: TRANSFER"]
+    
+    PG --> PG_Account
+    Mongo --> Note
+    Mongo --> Log
+    
+    Note -.->|references| PG_Account
+    Log -.->|references| PG_Account
+```
+The relationship is unidirectional: PostgreSQL is authoritative, MongoDB documents only reference PostgreSQL IDs. This prevents circular dependencies and simplifies consistency management.
+
+## Strict Execution Order
+```mermaid
+flowchart LR
+
+    A["PostgreSQL Transaction<br/>Lock, Validate, Update"]
+    B[Commit PostgreSQL Changes]
+    C["Write Notes & Logs<br/>to MongoDB"]
+
+    D[Success]
+
+    E[MongoDB Failure]
+    F[Throw PostTransactionException]
+    G[Financial Changes Remain Committed]
+
+    A --> B
+    B --> C
+
+    C -->|Success| D
+
+    C -->|Failure| E
+    E --> F
+    F --> G
+```
+1. **PostgreSQL Transaction**: All banking operations execute within a PostgreSQL transaction with auto-commit disabled. Changes are locked, validated, and committed atomically before any secondary writes occur.
+
+2. **MongoDB Writes**: Once the PostgreSQL transaction successfully commits, the application writes related notes and activity logs to MongoDB.
+
+3. **Secondary Failures Do Not Rollback**: Financial operation commits regardless of MongoDB write attempt outcome (as required by financial integrity rules).
+
+```mermaid
+sequenceDiagram
+
+    participant Service
+    participant PostgreSQL
+    participant MongoDB
+
+    Service->>PostgreSQL: Execute & commit financial transaction
+    PostgreSQL-->>Service: Commit successful
+
+    Service->>MongoDB: Write note/activity log
+
+    alt Success
+        MongoDB-->>Service: Note saved
+    else Failure
+        MongoDB-->>Service: Error
+        Service-->>Service: PostTransactionException
+    end
+```
 
 # Configuration Process
 ## Environment
