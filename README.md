@@ -1,5 +1,38 @@
-# Purpose
-# Features
+Project instructions: https://github.com/TRNG-2499/projects/blob/main/project_1/P1_BankingApp.md#project-instructions
+# Technologies Used
+
+## Core Technologies
+| Technology | Version | Purpose |
+|---|---|---|
+| Java | 17+ | Application development and business logic |
+| PostgreSQL | - | Relational database for banking records and financial transactions |
+| MongoDB | - | NoSQL database for account notes and activity logs |
+| JDBC | - | Relational database connectivity and SQL operations |
+| PostgreSQL JDBC Driver | 42.7.8 | PostgreSQL connectivity |
+| MongoDB Sync Driver | 5.6.0 | MongoDB connectivity and document operations |
+| Apache Maven | - | Dependency management and build automation |
+
+## Testing Technologies
+| Technology | Version | Purpose |
+|---|---|---|
+| JUnit Jupiter | 5.13.4 | Unit and integration testing |
+| Mockito | 4.11.0 | Mocking dependencies for isolated testing |
+| Maven Surefire Plugin | 3.3.0 | Automated test execution |
+
+## Development Tools
+- IntelliJ IDEA
+- Git
+- GitHub
+- GitHub Projects
+- GitHub Actions
+
+## Architecture and Design
+- Layered architecture
+- Data Access Object (DAO) pattern
+- Constructor-based dependency injection
+- Relational and NoSQL database integration
+- PostgreSQL transaction management
+- Console-based user interface
 
 ## Customer
 - Registration and Authentication: Register a new customer account and securely log in using a username and password.
