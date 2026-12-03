@@ -131,6 +131,15 @@ All chars converted to lowercase; spaces and underscores converted to hyphens; a
 ```
 
 # Datatypes in Storage
+Generally, any data that can be considered foundational for banking operations is necessarily stored in an RDBMS. Such data is inherently strictly structured and is critical enough that anything operating on it must be equally structured.
+Anything secondary or ancillary to that foundational data can be stored in a more flexible system. Given the potentially higher volume and velocity of notes and tags, a NoSQL system dependent on more fluidly-defined documents was chosen.
+| Entity / Data Type | Database | Characteristics | Rationale |
+|----------|----------|----------|----------|
+| Customers | PostgreSQL | Structured, relational | Customer records have predictable fields and relationships to accounts. |
+| Accounts | PostgreSQL | Structured, relational | Foreign-key relationships and account lifecycle management benefit from relational constraints. |
+| Transactions | PostgreSQL | Transactional, high-consistency | ACID transactions prevent partial completion of financial operations. |
+| Employee Notes | MongoDB | Semi-structured documents | Notes contain flexible content and metadata that may evolve over time. |
+| Note Tags | MongoDB | Array-based document data | Tags fit naturally within note documents and support flexible categorization. |
 
 # Cross-Database References & Consistency
 
