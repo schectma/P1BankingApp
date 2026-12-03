@@ -12,7 +12,8 @@ PostgreSQL is the system of record for balances and money movement. MongoDB note
 PostgreSQL serves as the primary system of record for customer information, employee information, bank accounts, balances, and financial transactions. The relational schema is defined in `src/main/resources/db/schema.sql`.
 
 ### ERD
-```Diagram
+```mermaid
+erDiagram
     CUSTOMERS ||--o{ BANK_ACCOUNTS : owns
     EMPLOYEES o|--o{ BANK_ACCOUNTS : changes_status
     BANK_ACCOUNTS ||--o{ TRANSACTIONS : records
