@@ -709,5 +709,16 @@ sequenceDiagram
 Everything depends on the entity's core DAO object to properly map, route, and execute processes as intended.
 
 # Known Limitations
+## Data & Consistency
+- Enforced only via PostgreSQL-first pattern—no automatic sync if MongoDB writes fail.
+- Test MongoDB collections may accumulate pollution from prior runs; manual cleanup of shared Atlas DB required. Partially addressed by test config/opt-in flags.
+
+## Security & Authentication
+- Most seeded employee/customer records use placeholder hashes. Auth will fail until/unless real hashes are generated.
+- No session/token management; each console session requires login.
+- Unhashed password visible when typed in CLI.
+
+## Operations
+- Indexes on MongoDB collections (account_notes, activity_logs) must be created manually on Atlas. Application does not auto-create them.
 
 # Misc.
