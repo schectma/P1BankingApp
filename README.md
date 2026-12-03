@@ -1,4 +1,37 @@
 # Purpose
+Project instructions: https://github.com/TRNG-2499/projects/blob/main/project_1/P1_BankingApp.md#project-instructions
+# Features
+
+## Customer Features
+- Registration and Authentication: Register a new customer account and securely log in using a username and password.
+- Account Management: Open checking and savings accounts, view existing accounts, and close eligible accounts.
+- Balance Inquiry: View current account balances and account statuses.
+- Deposits and Withdrawals: Deposit and withdraw funds with amount, balance, and account status validation.
+- Fund Transfers: Transfer funds between eligible accounts using atomic PostgreSQL transactions.
+- Transaction History: View and filter account transaction records.
+- Profile Management: Update username and password.
+- Logout: End the authenticated customer session.
+
+## Employee Features
+- Employee Authentication: Securely log in using employee credentials.
+- Customer Search: Search for registered customers by name.
+- Account Inquiry: View customer accounts, balances, and account statuses.
+- Transaction History: Review customer account transaction records.
+- Wire Transfers: Perform wire transfers between eligible accounts with a required note.
+- Account Freezing and Unfreezing: Restrict or restore account access, including documentation of review outcomes.
+- Account Notes: Create, retrieve, search, and filter account-related notes.
+- Suspicious Activity: Flag and review suspicious account activity.
+- Activity Logs: View and filter recorded employee activities.
+- Logout: End the authenticated employee session.
+
+## Reliability and Security
+- Password hashing and secure authentication.
+- Account ownership and authorization validation.
+- Transaction amount, balance, and account status validation.
+- Atomic financial transactions with rollback support.
+- Independent persistence of MongoDB notes and activity logs.
+- Clear reporting of operation failures and secondary database failures.
+- Automated unit and integration tests.
 
 # Features
 ## Customer
