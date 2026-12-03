@@ -20,7 +20,6 @@ Project instructions: https://github.com/TRNG-2499/projects/blob/main/project_1/
 | Maven Surefire Plugin | 3.3.0 | Automated test execution |
 
 ## Development Tools
-- IntelliJ IDEA
 - Git
 - GitHub
 - GitHub Projects
