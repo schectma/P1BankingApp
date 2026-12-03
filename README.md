@@ -62,6 +62,101 @@
 
 # Architecture
 
+## System Layers
+
+Layered architecture with clear separation of concerns:
+
+```mermaid
+graph LR
+
+    subgraph Presentation["Presentation Layer"]
+        UI["Console UI Layer"]
+    end
+
+    subgraph ServiceLayer["Service Layer"]
+        Service["Business Services"]
+    end
+
+    subgraph ModelLayer["Model Layer"]
+        Model["Customer<br/>Employee<br/>BankAccount<br/>Transaction<br/>AccountNote"]
+    end
+
+    subgraph DataLayer["Data Access Layer"]
+        DAO["DAO Interfaces &<br/>Implementations"]
+    end
+
+    subgraph ConfigLayer["Configuration Layer"]
+        Config["DaoFactory<br/>ConnectionProvider<br/>MongoConfig<br/>PropertiesLoader"]
+    end
+
+    PG[("PostgreSQL")]
+    Mongo[("MongoDB")]
+
+    UI --> Service
+
+    Service --> Model
+    Service --> DAO
+
+    DAO --> Model
+
+    Service --> Config
+    Config --> DAO
+
+    DAO --> PG
+    DAO --> Mongo
+
+    style UI fill:#1E3A8A,stroke:#93C5FD,color:#FFFFFF
+    style Service fill:#0F766E,stroke:#99F6E4,color:#FFFFFF
+    style Model fill:#B45309,stroke:#FBBF24,color:#FFFFFF
+    style DAO fill:#6D28D9,stroke:#C4B5FD,color:#FFFFFF
+    style Config fill:#374151,stroke:#D1D5DB,color:#FFFFFF
+    style PG fill:#9A3412,stroke:#FDBA74,color:#FFFFFF
+    style Mongo fill:#166534,stroke:#86EFAC,color:#FFFFFF
+```
+
+## Exception Hierarchy
+Type-safe error handling for banking operations:
+```mermaid
+graph TB
+
+    Root["BankingException<br/>(base)"]
+
+    Data["DataAccessException<br/>DAO layer failures<br/>wraps DB/driver exceptions"]
+
+    Post["PostTransactionException<br/>extends DataAccessException<br/>Secondary writes failed<br/>after primary commit"]
+
+    Auth["AuthenticationException<br/>Invalid credentials"]
+
+    Authz["UnauthorizedAccessException<br/>Customer/employee role<br/>mismatch"]
+
+    Validation["ValidationException<br/>Invalid amount, status,<br/>input format"]
+
+    Invalid["InvalidAccountStatusException<br/>extends ValidationException<br/>Account frozen, closed,<br/>not active"]
+
+    Business["InsufficientFundsException<br/>extends ValidationException<br/>Not enough balance"]
+
+    Root --> Data
+    Root --> Auth
+    Root --> Authz
+    Root --> Validation
+    Root --> Invalid
+    Root --> Business
+
+    Data --> Post
+
+    style Root fill:#374151,stroke:#D1D5DB,color:#FFFFFF
+
+    style Data fill:#991B1B,stroke:#FCA5A5,color:#FFFFFF
+    style Post fill:#7F1D1D,stroke:#FECACA,color:#FFFFFF
+
+    style Auth fill:#92400E,stroke:#FCD34D,color:#FFFFFF
+    style Authz fill:#92400E,stroke:#FCD34D,color:#FFFFFF
+
+    style Validation fill:#1D4ED8,stroke:#93C5FD,color:#FFFFFF
+    style Invalid fill:#1E40AF,stroke:#BFDBFE,color:#FFFFFF
+    style Business fill:#1E40AF,stroke:#BFDBFE,color:#FFFFFF
+```
+
 # Database Design
 PostgreSQL is the system of record for balances and money movement. MongoDB notes and activity logs are not part of the PostgreSQL transaction: write them only after the transfer commits. A MongoDB failure must not undo or misrepresent the completed transfer; report the secondary failure clearly so it can be handled separately.
 ## PostgreSQL
@@ -614,5 +709,16 @@ sequenceDiagram
 Everything depends on the entity's core DAO object to properly map, route, and execute processes as intended.
 
 # Known Limitations
+## Data & Consistency
+- Enforced only via PostgreSQL-first pattern—no automatic sync if MongoDB writes fail.
+- Test MongoDB collections may accumulate pollution from prior runs; manual cleanup of shared Atlas DB required. Partially addressed by test config/opt-in flags.
+
+## Security & Authentication
+- Most seeded employee/customer records use placeholder hashes. Auth will fail until/unless real hashes are generated.
+- No session/token management; each console session requires login.
+- Unhashed password visible when typed in CLI.
+
+## Operations
+- Indexes on MongoDB collections (account_notes, activity_logs) must be created manually on Atlas. Application does not auto-create them.
 
 # Misc.
