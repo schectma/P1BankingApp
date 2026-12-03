@@ -102,18 +102,31 @@ activity_logs
 - createdAt
 ![alt text](image.png)
 
-# Configuration and DAO Wiring
+# Configuration
+## Environment
+- Java 17+
+- Maven 4.0.0+
+- PostgreSQL
+- MongoDB Atlas (account)
+- `src/main/resources/application.properties` (**ensure this is untracked via** `.gitignore`)
 
-Copy `src/main/resources/application.properties.example` to
-`src/main/resources/application.properties` and set the PostgreSQL URL,
-username, and password, plus the MongoDB connection URI and database name.
-The real `application.properties` file is excluded from Git.
+## Databases
+### PostgreSQL
+- Install PSQL and create a named local database.
+- Populate `application.properties` with that database's credentials as shown in `src/main/resources/application.properties.example`:
+```
+db.url=jdbc:postgresql://localhost:5432/banking_app
+db.username=YOUR_POSTGRES_USERNAME
+db.password=YOUR_POSTGRES_PASSWORD
+```
 
-Load the settings with `PropertiesLoader.load()` and pass them to
-`DaoFactory`. The factory provides the PostgreSQL and MongoDB DAO interfaces
-for application services. Close the factory when the application exits; it
-closes the MongoDB client. PostgreSQL connections are opened and closed by
-individual DAO operations.
+### MongoDB
+- Register for a MongoDB Atlas account, create a cluster, then create a named database within that cluster.
+- Populate `application.properties` with the database information as shown in `src/main/resources/application.properties.example`:
+```
+mongo.connection.uri=mongodb://localhost:27017
+mongo.database.name=banking_app
+```
 
 ## MongoDB Tests
 
